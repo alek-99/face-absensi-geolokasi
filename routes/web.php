@@ -52,6 +52,53 @@ Route::middleware(['auth'])->group(function () {
     
 });
 
+
+// KEPSEK ROUTE
+Route::middleware(['auth', 'role:kepsek'])->name('kepsek.')->prefix('kepsek')->group(function () {
+       Route::view('/dashboard', 'kepsek.dashboard')
+            ->name('dashboard');
+
+        Route::view('/guru', 'kepsek.guru')
+            ->name('guru');
+
+        Route::view('/absensi-guru', 'kepsek.absensi-guru')
+            ->name('absensiGuru');
+
+        Route::view('/cuti', 'kepsek.cuti')
+            ->name('cuti');
+
+        Route::view('/absensi-siswa', 'kepsek.absensi-siswa')
+            ->name('absensiSiswa');
+
+        Route::view('/aktivitas-guru', 'kepsek.aktivitas-guru')
+            ->name('aktivitasGuru');
+
+
+        // ENDPOINT DATA JSON
+        Route::prefix('monitoring')
+            ->name('monitoring.')
+            ->controller(App\Http\Controllers\Kepsek\MonitoringController::class)
+            ->group(function () {
+
+                Route::get('/dashboard', 'dashboard')
+                    ->name('dashboard');
+
+                Route::get('/guru', 'gurus')
+                    ->name('guru');
+
+                Route::get('/absensi-guru', 'absensiGuru')
+                    ->name('absensiGuru');
+
+                Route::get('/cuti', 'cuti')
+                    ->name('cuti');
+
+                Route::get('/absensi-siswa', 'absensiSiswa')
+                    ->name('absensiSiswa');
+
+                Route::get('/aktivitas-guru', 'aktivitasGuru')
+                    ->name('aktivitasGuru');
+            });
+});
 // --------------------------------------------------------------------------
 // ADMIN ROUTES
 // --------------------------------------------------------------------------

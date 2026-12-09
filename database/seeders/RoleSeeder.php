@@ -17,6 +17,16 @@ class RoleSeeder extends Seeder
             'email' => 'adminsmkmaulanahasanudin@gmail.com',
             'password' => bcrypt('smkmaulana123'),
             'role' => 'admin',
+
+            
+        ]);
+         \App\Models\User::create([
+            'name' => 'Kepsek',
+            'email' => 'kepseksmkmaulanahasanudin@gmail.com',
+            'password' => bcrypt('smkmaulana12345'),
+            'role' => 'kepsek',
+
+            
         ]);
     }
 }
