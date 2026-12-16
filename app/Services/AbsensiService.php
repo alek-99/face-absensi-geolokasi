@@ -94,12 +94,7 @@ class AbsensiService
                 $devices = $guru->device()->get();
 
                 foreach ($devices as $device) {
-                    if ($device->push_subscription) {
-                        PushNotificationService::sendToUser($device->push_subscription, $title, $body, $url);
-                    }
-                    if ($device->fcm_token) {
-                        PushNotificationService::sendToUser($device->fcm_token, $title, $body, $url);
-                    }
+                    PushNotificationService::sendToDevice($device, $title, $body, $url);
                 }
             }
         } catch (\Throwable $e) {
@@ -160,254 +155,442 @@ class AbsensiService
         ];
     }
 
-    public function absenMasuk(Guru $guru, array $data): Absensi
-    {
-        $result = DB::transaction(function () use ($guru, $data) {
-            $now = now();
-            $today = $now->toDateString();
-
-            // 1. Cek Jadwal berdasarkan hari ini
-            $jadwals = $this->cekJadwalHariIni($guru, $now);
-            if ($jadwals->isEmpty()) {
-                throw new AbsensiException('Anda tidak memiliki jadwal mengajar hari ini, sehingga tidak bisa absen masuk.');
-            }
-
-            // Lock the row for this guru+tanggal (creating it as a lockable placeholder if it
-            // doesn't exist yet) so two near-simultaneous absen-masuk requests (double tap,
-            // duplicate network retry, etc.) can't both slip past the checks below and both
-            // write a row / both send a "berhasil" response.
-            $absensi = Absensi::where('guru_id', $guru->id)
-                ->where('tanggal', $today)
-                ->lockForUpdate()
-                ->first();
-
-            if ($absensi && in_array($absensi->status, ['izin', 'sakit', 'cuti', 'tugas_luar'], true)) {
-                throw new AbsensiException('Anda sudah mengajukan izin/ketidakhadiran untuk hari ini. Tidak dapat melakukan absen masuk.');
-            }
-
-            if ($absensi && $absensi->jam_masuk) {
-                throw new AbsensiException('Anda sudah melakukan absen masuk hari ini.');
-            }
-
-            $sekolah = $this->getSekolah();
-            $konfig = $this->getKonfigurasi();
-
-            // Mengambil jam_masuk dari tabel Sekolah sebagai acuan jam masuk resmi
-            $jamMasukSekolah = Carbon::parse($sekolah->jam_masuk)->setDateFrom($now);
-            $bukaAbsen = $jamMasukSekolah->copy()->subMinutes($konfig->buka_absen_masuk_menit);
-            $batasTepatWaktu = $jamMasukSekolah->copy()->addMinutes($konfig->toleransi_terlambat_menit);
-
-            if ($now->lt($bukaAbsen)) {
-                throw new AbsensiException('Absen masuk belum dibuka. Dibuka pukul ' . $bukaAbsen->format('H:i') . '.');
-            }
-
-            $status = $now->lte($batasTepatWaktu) ? 'hadir' : 'terlambat';
-
-            $lokasi = $this->validasiLokasi((float) $data['latitude'], (float) $data['longitude'], $sekolah);
-            if (!$lokasi['valid']) {
-                throw new AbsensiException("Anda berada di luar radius sekolah ({$lokasi['jarak']} meter dari titik sekolah).");
-            }
-
-            $wajah = $this->verifikasiWajah($guru, $data['descriptor']);
-            if (!$wajah['valid']) {
-                $pesan = $wajah['message'] ?? ('Verifikasi wajah gagal (kemiripan ' . round($wajah['confidence'] * 100) . '%).');
-                throw new AbsensiException($pesan);
-            }
-
-            $fotoPath = null;
-            if (!empty($data['foto'])) {
-                $fotoPath = $this->simpanFoto($data['foto'], $guru->id, 'masuk');
-            }
-
-            $absensi = $absensi ?: new Absensi([
-                'guru_id' => $guru->id,
-                'tanggal' => $today,
-            ]);
-
-            $absensi->fill([
-                'jam_masuk' => $now->format('H:i:s'),
-                'latitude_masuk' => $data['latitude'],
-                'longitude_masuk' => $data['longitude'],
-                'foto_masuk' => $fotoPath,
-                'confidence_masuk' => $wajah['confidence'],
-                'status' => $status,
-            ]);
-            $absensi->save();
-
-            return ['absensi' => $absensi->fresh(), 'status' => $status, 'now' => $now];
-        });
-
-        // Pengiriman notifikasi
-        $timeStr = $result['now']->format('H:i');
-        $title = 'Absen Masuk Tercatat ✅';
-        $body = "Absen masuk Anda tercatat pada pukul *{$timeStr}* (Status: {$result['status']}).";
-        $this->kirimNotifikasiKeGuru($guru->fresh(), $title, $body);
-
-        return $result['absensi'];
-    }
-
-    public function absenPulang(Guru $guru, array $data): Absensi
-    {
-        $result = DB::transaction(function () use ($guru, $data) {
-            $now = now();
-            $today = $now->toDateString();
-
-            // Cek Jadwal Hari Ini
-            $jadwals = $this->cekJadwalHariIni($guru, $now);
-            if ($jadwals->isEmpty()) {
-                throw new AbsensiException('Anda tidak memiliki jadwal mengajar hari ini.');
-            }
-
-            // Lock the row so a double-tap on "Absen Pulang" can't record it twice.
-            $absensi = Absensi::where('guru_id', $guru->id)
-                ->where('tanggal', $today)
-                ->lockForUpdate()
-                ->first();
-
-            if ($absensi && in_array($absensi->status, ['izin', 'sakit', 'cuti', 'tugas_luar'], true)) {
-                throw new AbsensiException('Anda sudah mengajukan izin/ketidakhadiran untuk hari ini. Tidak dapat melakukan absen pulang.');
-            }
-
-            if (!$absensi || !$absensi->jam_masuk) {
-                throw new AbsensiException('Anda belum melakukan absen masuk hari ini.');
-            }
-
-            if ($absensi->jam_pulang) {
-                throw new AbsensiException('Anda sudah melakukan absen pulang hari ini.');
-            }
-
-            $sekolah = $this->getSekolah();
-            $konfig = $this->getKonfigurasi();
-
-            // Mengambil jam_keluar dari tabel Sekolah sebagai acuan jam pulang resmi
-            $jamKeluarSekolah = Carbon::parse($sekolah->jam_keluar)->setDateFrom($now);
-            $bukaAbsenPulang = $jamKeluarSekolah->copy()->subMinutes($konfig->buka_absen_pulang_menit);
-
-            if ($now->lt($bukaAbsenPulang)) {
-                throw new AbsensiException('Absen pulang belum dibuka. Dibuka pukul ' . $bukaAbsenPulang->format('H:i') . '.');
-            }
-
-            $lokasi = $this->validasiLokasi((float) $data['latitude'], (float) $data['longitude'], $sekolah);
-            if (!$lokasi['valid']) {
-                throw new AbsensiException("Anda berada di luar radius sekolah ({$lokasi['jarak']} meter dari titik sekolah).");
-            }
-
-            $wajah = $this->verifikasiWajah($guru, $data['descriptor']);
-            if (!$wajah['valid']) {
-                $pesan = $wajah['message'] ?? ('Verifikasi wajah gagal (kemiripan ' . round($wajah['confidence'] * 100) . '%).');
-                throw new AbsensiException($pesan);
-            }
-
-            $fotoPath = null;
-            if (!empty($data['foto'])) {
-                $fotoPath = $this->simpanFoto($data['foto'], $guru->id, 'pulang');
-            }
-
-            $absensi->fill([
-                'jam_pulang' => $now->format('H:i:s'),
-                'latitude_pulang' => $data['latitude'],
-                'longitude_pulang' => $data['longitude'],
-                'foto_pulang' => $fotoPath,
-                'confidence_pulang' => $wajah['confidence'],
-            ]);
-            $absensi->save();
-
-            return ['absensi' => $absensi->fresh(), 'now' => $now];
-        });
-
-        // Pengiriman notifikasi
-        $timeStr = $result['now']->format('H:i');
-        $title = 'Absen Pulang Tercatat ✅';
-        $body = "Absen pulang Anda tercatat pada pukul *{$timeStr}*. Terima kasih.";
-        $this->kirimNotifikasiKeGuru($guru->fresh(), $title, $body);
-
-        return $result['absensi'];
-    }
-
-    public function statusHariIni(Guru $guru): array
-    {
+   
+public function absenMasuk(Guru $guru, array $data): Absensi
+{
+    $result = DB::transaction(function () use ($guru, $data) {
         $now = now();
-        $hari = $this->namaHariIndonesia($now);
+        $today = $now->toDateString();
 
-        $jadwals = Jadwal::with(['mapel', 'kelas'])
-            ->where('guru_id', $guru->id)
-            ->where('hari', $hari)
-            ->where('is_active', true)
-            ->orderBy('jam_masuk')
-            ->get();
+        // 1. Cek jadwal hari ini
+        $jadwals = $this->cekJadwalHariIni($guru, $now);
 
-        $adaJadwal = $jadwals->isNotEmpty();
-
-        $absensi = Absensi::where('guru_id', $guru->id)
-            ->where('tanggal', $now->toDateString())
-            ->first();
-
-        $sudahAjukanIzin = $absensi && in_array($absensi->status, ['izin', 'sakit', 'cuti', 'tugas_luar'], true);
-        $statusPengajuan = $absensi?->status_persetujuan;
-
-        $bisaAjukanIzin = $adaJadwal && !$absensi;
-        if ($absensi && $absensi->status_persetujuan === 'ditolak') {
-            $bisaAjukanIzin = true;
+        if ($jadwals->isEmpty()) {
+            throw new AbsensiException(
+                'Anda tidak memiliki jadwal mengajar hari ini, sehingga tidak bisa absen masuk.'
+            );
         }
 
+        // 2. Lock data absensi
+        $absensi = Absensi::where('guru_id', $guru->id)
+            ->where('tanggal', $today)
+            ->lockForUpdate()
+            ->first();
+
+        // 3. Periksa pengajuan izin
+        $jenisKetidakhadiran = [
+            'izin',
+            'sakit',
+            'cuti',
+            'tugas_luar'
+        ];
+
+        $pengajuanMasihBerlaku = $absensi
+            && in_array($absensi->status, $jenisKetidakhadiran, true)
+            && $absensi->status_persetujuan !== 'ditolak';
+
+        if ($pengajuanMasihBerlaku) {
+            throw new AbsensiException(
+                'Pengajuan ketidakhadiran Anda masih menunggu atau sudah disetujui admin. Tidak dapat melakukan absen masuk.'
+            );
+        }
+
+        // 4. Cegah absen masuk dua kali
+        if ($absensi && $absensi->jam_masuk) {
+            throw new AbsensiException(
+                'Anda sudah melakukan absen masuk hari ini.'
+            );
+        }
+
+        // 5. Ambil konfigurasi sekolah
         $sekolah = $this->getSekolah();
         $konfig = $this->getKonfigurasi();
 
-        $jamMasukSekolah = Carbon::parse($sekolah->jam_masuk)->setDateFrom($now);
-        $bukaAbsenMasuk = $jamMasukSekolah->copy()->subMinutes($konfig->buka_absen_masuk_menit);
-        $batasTepatWaktu = $jamMasukSekolah->copy()->addMinutes($konfig->toleransi_terlambat_menit);
+        $jamMasukSekolah = Carbon::parse($sekolah->jam_masuk)
+            ->setDateFrom($now);
 
-        $jamKeluarSekolah = Carbon::parse($sekolah->jam_keluar)->setDateFrom($now);
-        $bukaAbsenPulang = $jamKeluarSekolah->copy()->subMinutes($konfig->buka_absen_pulang_menit);
+        $bukaAbsen = $jamMasukSekolah->copy()
+            ->subMinutes($konfig->buka_absen_masuk_menit);
+
+        $batasTepatWaktu = $jamMasukSekolah->copy()
+            ->addMinutes($konfig->toleransi_terlambat_menit);
+
+        if ($now->lt($bukaAbsen)) {
+            throw new AbsensiException(
+                'Absen masuk belum dibuka. Dibuka pukul ' .
+                $bukaAbsen->format('H:i') . '.'
+            );
+        }
+
+        $status = $now->lte($batasTepatWaktu)
+            ? 'hadir'
+            : 'terlambat';
+
+        // 6. Validasi lokasi GPS
+        $lokasi = $this->validasiLokasi(
+            (float) $data['latitude'],
+            (float) $data['longitude'],
+            $sekolah
+        );
+
+        if (!$lokasi['valid']) {
+            throw new AbsensiException(
+                "Anda berada di luar radius sekolah ({$lokasi['jarak']} meter dari titik sekolah)."
+            );
+        }
+
+        // 7. Verifikasi wajah
+        $wajah = $this->verifikasiWajah(
+            $guru,
+            $data['descriptor']
+        );
+
+        if (!$wajah['valid']) {
+            $pesan = $wajah['message']
+                ?? ('Verifikasi wajah gagal (kemiripan ' .
+                    round($wajah['confidence'] * 100) . '%).');
+
+            throw new AbsensiException($pesan);
+        }
+
+        // 8. Simpan foto
+        $fotoPath = null;
+
+        if (!empty($data['foto'])) {
+            $fotoPath = $this->simpanFoto(
+                $data['foto'],
+                $guru->id,
+                'masuk'
+            );
+        }
+
+        // 9. Gunakan record lama jika pengajuan sebelumnya ditolak
+        $absensi = $absensi ?: new Absensi([
+            'guru_id' => $guru->id,
+            'tanggal' => $today,
+        ]);
+
+        // 10. Simpan absensi masuk dan bersihkan pengajuan lama
+        $absensi->fill([
+            'jam_masuk' => $now->format('H:i:s'),
+            'latitude_masuk' => $data['latitude'],
+            'longitude_masuk' => $data['longitude'],
+            'foto_masuk' => $fotoPath,
+            'confidence_masuk' => $wajah['confidence'],
+
+            // Ubah status izin yang ditolak menjadi status absensi
+            'status' => $status,
+
+            // Reset status persetujuan lama
+            'status_persetujuan' => null,
+            'approved_by' => null,
+            'approved_at' => null,
+
+            // Bersihkan informasi pengajuan izin lama
+            'keterangan' => null,
+            'bukti_dokumen' => null,
+        ]);
+
+        $absensi->save();
 
         return [
-            'guru' => [
-                'id' => $guru->id,
-                'nama' => $guru->nama,
-                'nip' => $guru->nip,
-                'foto_profil' => $guru->foto_profil,
-            ],
-            'tanggal' => $now->toDateString(),
-            'hari' => $hari,
-            'ada_jadwal_mengajar' => $adaJadwal,
-            'jadwal' => $jadwals->map(function ($jadwal) {
-                return [
-                    'id' => $jadwal->id,
-                    'mapel_id' => $jadwal->mapel_id,
-                    'nama_mapel' => $jadwal->mapel?->nama_mapel ?? $jadwal->mapel?->nama ?? '-',
-                    'kelas_id' => $jadwal->kelas_id,
-                    'nama_kelas' => $jadwal->kelas?->nama_kelas ?? $jadwal->kelas?->nama ?? '-',
-                    'ruangan' => $jadwal->ruangan ?? null,
-                    'jam_masuk' => $jadwal->jam_masuk,
-                    'jam_pulang' => $jadwal->jam_pulang,
-                ];
-            })->values(),
-            'sekolah' => [
-                'nama_sekolah' => $sekolah->nama_sekolah,
-                'latitude' => $sekolah->latitude,
-                'longitude' => $sekolah->longitude,
-                'radius' => $sekolah->radius,
-                'jam_masuk' => $sekolah->jam_masuk,
-                'jam_keluar' => $sekolah->jam_keluar,
-            ],
-            'time_windows' => [
-                'buka_absen_masuk' => $bukaAbsenMasuk->format('H:i:s'),
-                'batas_tepat_waktu' => $batasTepatWaktu->format('H:i:s'),
-                'buka_absen_pulang' => $bukaAbsenPulang->format('H:i:s'),
-            ],
-            'konfigurasi' => [
-                'buka_absen_masuk_menit' => $konfig->buka_absen_masuk_menit,
-                'toleransi_terlambat_menit' => $konfig->toleransi_terlambat_menit,
-                'buka_absen_pulang_menit' => $konfig->buka_absen_pulang_menit,
-            ],
-            'sudah_absen_masuk' => (bool) ($absensi?->jam_masuk),
-            'sudah_absen_pulang' => (bool) ($absensi?->jam_pulang),
-            'sudah_ajukan_izin' => $sudahAjukanIzin,
-            'status_pengajuan' => $statusPengajuan,
-            'bisa_ajukan_izin' => $bisaAjukanIzin,
-            'absensi' => $absensi,
+            'absensi' => $absensi->fresh(),
+            'status' => $status,
+            'now' => $now
         ];
-    }
+    });
+
+    // 11. Kirim notifikasi
+    $timeStr = $result['now']->format('H:i');
+
+    $title = 'Absen Masuk Tercatat';
+
+    $body = "Absen masuk Anda tercatat pada pukul *{$timeStr}* (Status: {$result['status']}).";
+
+    $this->kirimNotifikasiKeGuru(
+        $guru->fresh(),
+        $title,
+        $body
+    );
+
+    return $result['absensi'];
+}
+
+
+
+public function absenPulang(Guru $guru, array $data): Absensi
+{
+    $result = DB::transaction(function () use ($guru, $data) {
+        $now = now();
+        $today = $now->toDateString();
+
+        // 1. Cek jadwal hari ini
+        $jadwals = $this->cekJadwalHariIni($guru, $now);
+
+        if ($jadwals->isEmpty()) {
+            throw new AbsensiException(
+                'Anda tidak memiliki jadwal mengajar hari ini.'
+            );
+        }
+
+        // 2. Lock data absensi
+        $absensi = Absensi::where('guru_id', $guru->id)
+            ->where('tanggal', $today)
+            ->lockForUpdate()
+            ->first();
+
+        // 3. Validasi pengajuan izin
+        $jenisKetidakhadiran = [
+            'izin',
+            'sakit',
+            'cuti',
+            'tugas_luar'
+        ];
+
+        if (
+            $absensi &&
+            in_array($absensi->status, $jenisKetidakhadiran, true) &&
+            $absensi->status_persetujuan !== 'ditolak'
+        ) {
+            throw new AbsensiException(
+                'Pengajuan ketidakhadiran Anda masih berlaku. Tidak dapat melakukan absen pulang.'
+            );
+        }
+
+        // 4. Pastikan sudah absen masuk
+        if (!$absensi || !$absensi->jam_masuk) {
+            throw new AbsensiException(
+                'Anda belum melakukan absen masuk hari ini.'
+            );
+        }
+
+        // 5. Cegah absen pulang dua kali
+        if ($absensi->jam_pulang) {
+            throw new AbsensiException(
+                'Anda sudah melakukan absen pulang hari ini.'
+            );
+        }
+
+        // 6. Ambil konfigurasi sekolah
+        $sekolah = $this->getSekolah();
+        $konfig = $this->getKonfigurasi();
+
+        $jamKeluarSekolah = Carbon::parse($sekolah->jam_keluar)
+            ->setDateFrom($now);
+
+        $bukaAbsenPulang = $jamKeluarSekolah->copy()
+            ->subMinutes($konfig->buka_absen_pulang_menit);
+
+        if ($now->lt($bukaAbsenPulang)) {
+            throw new AbsensiException(
+                'Absen pulang belum dibuka. Dibuka pukul ' .
+                $bukaAbsenPulang->format('H:i') . '.'
+            );
+        }
+
+        // 7. Validasi GPS
+        $lokasi = $this->validasiLokasi(
+            (float) $data['latitude'],
+            (float) $data['longitude'],
+            $sekolah
+        );
+
+        if (!$lokasi['valid']) {
+            throw new AbsensiException(
+                "Anda berada di luar radius sekolah ({$lokasi['jarak']} meter dari titik sekolah)."
+            );
+        }
+
+        // 8. Verifikasi wajah
+        $wajah = $this->verifikasiWajah(
+            $guru,
+            $data['descriptor']
+        );
+
+        if (!$wajah['valid']) {
+            $pesan = $wajah['message']
+                ?? ('Verifikasi wajah gagal (kemiripan ' .
+                    round($wajah['confidence'] * 100) . '%).');
+
+            throw new AbsensiException($pesan);
+        }
+
+        // 9. Simpan foto pulang
+        $fotoPath = null;
+
+        if (!empty($data['foto'])) {
+            $fotoPath = $this->simpanFoto(
+                $data['foto'],
+                $guru->id,
+                'pulang'
+            );
+        }
+
+        // 10. Simpan absensi pulang
+        $absensi->fill([
+            'jam_pulang' => $now->format('H:i:s'),
+            'latitude_pulang' => $data['latitude'],
+            'longitude_pulang' => $data['longitude'],
+            'foto_pulang' => $fotoPath,
+            'confidence_pulang' => $wajah['confidence'],
+        ]);
+
+        $absensi->save();
+
+        return [
+            'absensi' => $absensi->fresh(),
+            'now' => $now
+        ];
+    });
+
+    // 11. Kirim notifikasi
+    $timeStr = $result['now']->format('H:i');
+
+    $title = 'Absen Pulang Tercatat';
+
+    $body = "Absen pulang Anda tercatat pada pukul *{$timeStr}*. Terima kasih.";
+
+    $this->kirimNotifikasiKeGuru(
+        $guru->fresh(),
+        $title,
+        $body
+    );
+
+    return $result['absensi'];
+}
+
+
+   
+public function statusHariIni(Guru $guru): array
+{
+    $now = now();
+    $hari = $this->namaHariIndonesia($now);
+
+    $jadwals = Jadwal::with(['mapel', 'kelas'])
+        ->where('guru_id', $guru->id)
+        ->where('hari', $hari)
+        ->where('is_active', true)
+        ->orderBy('jam_masuk')
+        ->get();
+
+    $adaJadwal = $jadwals->isNotEmpty();
+
+    $absensi = Absensi::where('guru_id', $guru->id)
+        ->where('tanggal', $now->toDateString())
+        ->first();
+
+    $jenisKetidakhadiran = [
+        'izin',
+        'sakit',
+        'cuti',
+        'tugas_luar'
+    ];
+
+    $sudahAjukanIzin = $absensi
+        && in_array($absensi->status, $jenisKetidakhadiran, true);
+
+    $statusPengajuan = $absensi?->status_persetujuan;
+
+    // Izin ditolak tidak lagi dianggap sebagai izin aktif
+    $pengajuanDitolak = $sudahAjukanIzin
+        && $statusPengajuan === 'ditolak';
+
+    $pengajuanAktif = $sudahAjukanIzin
+        && !$pengajuanDitolak;
+
+    // Guru boleh mengajukan ulang jika ditolak
+    $bisaAjukanIzin = $adaJadwal
+        && (
+            !$absensi ||
+            $pengajuanDitolak
+        );
+
+    $sekolah = $this->getSekolah();
+    $konfig = $this->getKonfigurasi();
+
+    $jamMasukSekolah = Carbon::parse($sekolah->jam_masuk)
+        ->setDateFrom($now);
+
+    $bukaAbsenMasuk = $jamMasukSekolah->copy()
+        ->subMinutes($konfig->buka_absen_masuk_menit);
+
+    $batasTepatWaktu = $jamMasukSekolah->copy()
+        ->addMinutes($konfig->toleransi_terlambat_menit);
+
+    $jamKeluarSekolah = Carbon::parse($sekolah->jam_keluar)
+        ->setDateFrom($now);
+
+    $bukaAbsenPulang = $jamKeluarSekolah->copy()
+        ->subMinutes($konfig->buka_absen_pulang_menit);
+
+    return [
+        'guru' => [
+            'id' => $guru->id,
+            'nama' => $guru->nama,
+            'nip' => $guru->nip,
+            'foto_profil' => $guru->foto_profil,
+        ],
+
+        'tanggal' => $now->toDateString(),
+        'hari' => $hari,
+
+        'ada_jadwal_mengajar' => $adaJadwal,
+
+        'jadwal' => $jadwals->map(function ($jadwal) {
+            return [
+                'id' => $jadwal->id,
+                'mapel_id' => $jadwal->mapel_id,
+                'nama_mapel' => $jadwal->mapel?->nama_mapel
+                    ?? $jadwal->mapel?->nama
+                    ?? '-',
+
+                'kelas_id' => $jadwal->kelas_id,
+                'nama_kelas' => $jadwal->kelas?->nama_kelas
+                    ?? $jadwal->kelas?->nama
+                    ?? '-',
+
+                'ruangan' => $jadwal->ruangan ?? null,
+                'jam_masuk' => $jadwal->jam_masuk,
+                'jam_pulang' => $jadwal->jam_pulang,
+            ];
+        })->values(),
+
+        'sekolah' => [
+            'nama_sekolah' => $sekolah->nama_sekolah,
+            'latitude' => $sekolah->latitude,
+            'longitude' => $sekolah->longitude,
+            'radius' => $sekolah->radius,
+            'jam_masuk' => $sekolah->jam_masuk,
+            'jam_keluar' => $sekolah->jam_keluar,
+        ],
+
+        'time_windows' => [
+            'buka_absen_masuk' => $bukaAbsenMasuk->format('H:i:s'),
+            'batas_tepat_waktu' => $batasTepatWaktu->format('H:i:s'),
+            'buka_absen_pulang' => $bukaAbsenPulang->format('H:i:s'),
+        ],
+
+        'konfigurasi' => [
+            'buka_absen_masuk_menit' => $konfig->buka_absen_masuk_menit,
+            'toleransi_terlambat_menit' => $konfig->toleransi_terlambat_menit,
+            'buka_absen_pulang_menit' => $konfig->buka_absen_pulang_menit,
+        ],
+
+        'sudah_absen_masuk' => (bool) ($absensi?->jam_masuk),
+        'sudah_absen_pulang' => (bool) ($absensi?->jam_pulang),
+
+        'sudah_ajukan_izin' => (bool) $pengajuanAktif,
+
+        'status_pengajuan' => $statusPengajuan,
+
+        'pengajuan_ditolak' => (bool) $pengajuanDitolak,
+
+        'bisa_ajukan_izin' => (bool) $bisaAjukanIzin,
+
+        'absensi' => $absensi,
+    ];
+}
+
 
     protected function simpanFoto(string $base64Image, int $guruId, string $tipe): string
     {

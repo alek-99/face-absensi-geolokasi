@@ -1,69 +1,139 @@
-<section class="p-4 sm:p-0">
-    <header>
-        <h2 class="text-xl sm:text-lg font-semibold sm:font-medium text-gray-900">
-            {{ __('Profile Information') }}
-        </h2>
 
-        <p class="mt-2 sm:mt-1 text-sm text-gray-600 leading-relaxed">
+<section>
+
+    {{-- HEADER --}}
+    <div class="mb-4">
+        <h5 class="fw-bold text-body mb-1">
+            <i class="fas fa-user-edit text-info me-2"></i>
+            {{ __('Profile Information') }}
+        </h5>
+
+        <p class="text-secondary small mb-0">
             {{ __("Update your account's profile information and email address.") }}
         </p>
-    </header>
+    </div>
 
-    <form id="send-verification" method="post" action="{{ route('verification.send') }}">
+    {{-- FORM VERIFIKASI EMAIL --}}
+    <form id="send-verification"
+        method="post"
+        action="{{ route('verification.send') }}">
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    {{-- FORM PROFILE --}}
+    <form method="post" action="{{ route('profile.update') }}">
         @csrf
         @method('patch')
 
-        <!-- Input Nama -->
-        <div class="space-y-1">
-            <x-input-label for="name" :value="__('Name')" class="text-sm font-medium" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full min-h-[44px] sm:min-h-0 text-base sm:text-sm" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
-        </div>
+        {{-- NAMA --}}
+        <div class="mb-3">
+            <label for="name" class="form-label fw-semibold">
+                <i class="fas fa-user me-1 text-secondary"></i>
+                {{ __('Name') }}
+            </label>
 
-        <!-- Input Email -->
-        <div class="space-y-1">
-            <x-input-label for="email" :value="__('Email')" class="text-sm font-medium" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full min-h-[44px] sm:min-h-0 text-base sm:text-sm" :value="old('email', $user->email)" required autocomplete="username" />
-            <x-input-error class="mt-2" :messages="$errors->get('email')" />
+            <input
+                id="name"
+                name="name"
+                type="text"
+                class="form-control @error('name') is-invalid @enderror"
+                value="{{ old('name', $user->name) }}"
+                required
+                autofocus
+                autocomplete="name"
+                placeholder="Masukkan nama lengkap">
 
-            @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                <div class="mt-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
-                    <p class="text-sm text-gray-800 leading-relaxed">
-                        {{ __('Your email address is unverified.') }}
-
-                        <button form="send-verification" class="block sm:inline underline text-sm text-indigo-600 hover:text-indigo-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 mt-2 sm:mt-0 pt-1 pb-1">
-                            {{ __('Click here to re-send the verification email.') }}
-                        </button>
-                    </p>
-
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ __('A new verification link has been sent to your email address.') }}
-                        </p>
-                    @endif
+            @error('name')
+                <div class="invalid-feedback">
+                    {{ $message }}
                 </div>
-            @endif
+            @enderror
         </div>
 
-        <!-- Tombol Aksi -->
-        <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
-            <x-primary-button class="w-full sm:w-auto justify-center min-h-[44px] sm:min-h-0 text-center">
-                {{ __('Save') }}
-            </x-primary-button>
+        {{-- EMAIL --}}
+        <div class="mb-3">
+            <label for="email" class="form-label fw-semibold">
+                <i class="fas fa-envelope me-1 text-secondary"></i>
+                {{ __('Email') }}
+            </label>
 
-            @if (session('status') === 'profile-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-green-600 sm:text-gray-600 text-center sm:text-left font-medium sm:font-normal"
-                >{{ __('Saved.') }}</p>
-            @endif
+            <input
+                id="email"
+                name="email"
+                type="email"
+                class="form-control @error('email') is-invalid @enderror"
+                value="{{ old('email', $user->email) }}"
+                required
+                autocomplete="username"
+                placeholder="Masukkan alamat email">
+
+            @error('email')
+                <div class="invalid-feedback">
+                    {{ $message }}
+                </div>
+            @enderror
         </div>
+
+        {{-- VERIFIKASI EMAIL --}}
+        @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
+
+            <div class="alert alert-warning">
+
+                <div class="d-flex align-items-start gap-2">
+
+                    <i class="fas fa-exclamation-triangle mt-1"></i>
+
+                    <div>
+                        <strong class="d-block mb-1">
+                            Email Belum Diverifikasi
+                        </strong>
+
+                        <p class="small mb-2">
+                            {{ __('Your email address is unverified.') }}
+                        </p>
+
+                        <button
+                            form="send-verification"
+                            type="submit"
+                            class="btn btn-sm btn-outline-warning">
+
+                            <i class="fas fa-paper-plane me-1"></i>
+                            Kirim Ulang Email Verifikasi
+
+                        </button>
+
+                        @if(session('status') === 'verification-link-sent')
+                            <div class="text-success small fw-semibold mt-2">
+                                <i class="fas fa-check-circle me-1"></i>
+                                {{ __('A new verification link has been sent to your email address.') }}
+                            </div>
+                        @endif
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        @endif
+
+        {{-- BUTTON --}}
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3 pt-2">
+
+            <button type="submit" class="btn btn-success">
+                <i class="fas fa-save me-1"></i>
+                {{ __('Save Changes') }}
+            </button>
+
+            @if(session('status') === 'profile-updated')
+                <span class="text-success small fw-semibold">
+                    <i class="fas fa-check-circle me-1"></i>
+                    Profil berhasil diperbarui.
+                </span>
+            @endif
+
+        </div>
+
     </form>
+
 </section>

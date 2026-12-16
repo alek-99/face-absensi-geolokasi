@@ -1,225 +1,868 @@
+
 @extends('layouts.guru')
+
 @section('title', 'Dashboard Guru')
+@section('page_title', 'Dashboard Guru')
 
 @section('content')
-<div class="max-w-5xl mx-auto min-h-screen pb-16 space-y-6 font-sans antialiased text-slate-800">
 
-    {{-- HEADER (Welcome Banner dengan Vibe Edukasi & Modern) --}}
-    <div class="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 shadow-xl shadow-emerald-500/15 text-white">
-        <!-- Accent Glow & Ornamen Transparan -->
-        <div class="absolute -right-10 -bottom-10 w-44 h-44 bg-white/10 blur-2xl pointer-events-none"></div>
-        <div class="absolute -right-6 -bottom-6 w-36 h-36 opacity-10 rotate-12 pointer-events-none select-none">
-            <img src="{{ asset('storage/images/logo.png') }}" alt="SIAFI Ornament" class="w-full h-full object-contain grayscale brightness-200">
-        </div>
+@php
+    $totalKehadiran = $totalHadir + $totalIzin + $totalAlpha;
 
-        <div class="relative z-10 flex items-center justify-between">
-            <div class="space-y-1">
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/15 backdrop-blur-md text-[11px] font-medium tracking-wide text-emerald-100 border border-white/20">
-                    <i class="fas fa-sparkles text-amber-300"></i>
-                    <span>Selamat Bertugas, Pendidik!</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Halo, {{ explode(' ', Auth::user()->name)[0] }} 👋</h1>
-                <p class="text-xs sm:text-sm text-emerald-100 font-light max-w-xs leading-relaxed">
-                    Sistem Absensi Berbasis Face-ID & Geolokasi
-                </p>
+    $persenHadir = $totalKehadiran > 0
+        ? round(($totalHadir / $totalKehadiran) * 100)
+        : 0;
+
+    $persenIzin = $totalKehadiran > 0
+        ? round(($totalIzin / $totalKehadiran) * 100)
+        : 0;
+
+    $persenAlpha = $totalKehadiran > 0
+        ? round(($totalAlpha / $totalKehadiran) * 100)
+        : 0;
+@endphp
+
+{{-- PAGE HEADER --}}
+<div class="row mb-3">
+    <div class="col-sm-6">
+        <h3 class="mb-0 fw-semibold">Dashboard</h3>
+        <small class="text-muted">Control Panel Guru</small>
+    </div>
+
+    <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-end mb-0">
+            <li class="breadcrumb-item">
+                <a href="{{ route('guru.dashboard') }}">Home</a>
+            </li>
+            <li class="breadcrumb-item active">Dashboard</li>
+        </ol>
+    </div>
+</div>
+
+
+{{-- =========================================
+     4 KOTAK STATISTIK ADMINLTE
+========================================= --}}
+
+<div class="row">
+
+    {{-- HADIR --}}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-info shadow-sm">
+
+            <div class="inner">
+                <h3>{{ $totalHadir }}</h3>
+                <p>Total Kehadiran</p>
             </div>
 
-            <!-- Logo Utama dengan Card Glassmorphism -->
-            <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 shadow-lg bg-white/95 p-2.5 backdrop-blur-md border border-white/40 flex items-center justify-center transition-transform hover:scale-105 duration-300">
-                <img src="{{ asset('storage/images/logo.png') }}" alt="SIAFI Logo" class="w-full h-full object-contain">
+            <div class="small-box-icon">
+                <i class="bi bi-person-check"></i>
             </div>
-        </div>
 
-        <!-- Banner Motivation Footer -->
-        <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-emerald-100/90 font-medium">
-            <span class="flex items-center gap-1.5">
-                <i class="fas fa-calendar-day text-amber-300"></i>
-                {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}
-            </span>
-            <span class="bg-emerald-800/40 px-2 py-0.5 border border-white/10">Bulan {{ \Carbon\Carbon::now()->translatedFormat('F') }}</span>
+            <a href="{{ route('guru.absensi.riwayat') }}"
+                class="small-box-footer link-light link-underline-opacity-0">
+                Lihat detail
+                <i class="bi bi-arrow-right-circle ms-1"></i>
+            </a>
+
         </div>
     </div>
 
-    {{-- STATISTIK DATA (Ringkasan Kehadiran) --}}
-    <div>
-        <div class="flex items-center justify-between mb-3 px-1">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                <i class="fas fa-chart-line-up text-emerald-500"></i> Kehadiran Bulan Ini
-            </h3>
-            <span class="text-[11px] text-slate-400 font-medium">Real-time</span>
-        </div>
 
-        <div class="grid grid-cols-3 gap-3">
-            {{-- Hadir --}}
-            <div class="relative bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 flex flex-col items-center justify-between text-center transition-all hover:border-emerald-200 hover:shadow-md group">
-                <div class="w-9 h-9 bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-user-check text-sm"></i>
-                </div>
-                <span class="text-2xl font-black text-slate-800 tracking-tight mb-0.5">{{ $totalHadir }}</span>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Hadir</span>
+    {{-- IZIN --}}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-success shadow-sm">
+
+            <div class="inner">
+                <h3>{{ $totalIzin }}</h3>
+                <p>Izin / Sakit</p>
             </div>
 
-            {{-- Sakit/Izin --}}
-            <div class="relative bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 flex flex-col items-center justify-between text-center transition-all hover:border-amber-200 hover:shadow-md group">
-                <div class="w-9 h-9 bg-amber-50 text-amber-500 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-envelope-open-text text-sm"></i>
-                </div>
-                <span class="text-2xl font-black text-slate-800 tracking-tight mb-0.5">{{ $totalIzin }}</span>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Izin/Sakit</span>
+            <div class="small-box-icon">
+                <i class="bi bi-envelope-check"></i>
             </div>
 
-            {{-- Alpa --}}
-            <div class="relative bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 flex flex-col items-center justify-between text-center transition-all hover:border-rose-200 hover:shadow-md group">
-                <div class="w-9 h-9 bg-rose-50 text-rose-500 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-user-times text-sm"></i>
-                </div>
-                <span class="text-2xl font-black text-slate-800 tracking-tight mb-0.5">{{ $totalAlpha }}</span>
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Alpa</span>
-            </div>
+            <a href="{{ route('guru.absensi.riwayat') }}"
+                class="small-box-footer link-light link-underline-opacity-0">
+                Lihat detail
+                <i class="bi bi-arrow-right-circle ms-1"></i>
+            </a>
+
         </div>
     </div>
 
-    {{-- MENU UTAMA — ABSENSI SAYA --}}
-    <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 px-1 flex items-center gap-2">
-            <i class="fas fa-id-badge text-emerald-500"></i> Absensi Saya
-        </h3>
 
-        <div class="grid grid-cols-3 gap-3">
-            {{-- ABSEN SEKARANG (Featured / Highlight) --}}
-            <a href="{{ route('guru.absensi.index') }}"
-                class="col-span-3 sm:col-span-1 relative overflow-hidden flex sm:flex-col items-center gap-4 sm:gap-2 bg-gradient-to-br from-emerald-500 to-teal-600 p-4 sm:p-5 text-white shadow-md shadow-emerald-200/60 group transition-all hover:shadow-lg hover:-translate-y-0.5 active:scale-95">
-                <div class="absolute -right-4 -bottom-4 opacity-10">
-                    <i class="fas fa-face-recognition text-7xl"></i>
-                </div>
-                <div class="relative z-10 w-12 h-12 bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
-                    <i class="fas fa-camera text-lg"></i>
-                </div>
-                <div class="relative z-10 text-left sm:text-center">
-                    <span class="text-sm font-extrabold block">Absen Sekarang</span>
-                    <span class="text-[10px] text-emerald-100 font-light">Face-ID & Geolokasi</span>
-                </div>
-            </a>
+    {{-- ALPHA --}}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-warning shadow-sm">
 
-            {{-- JADWAL MENGAJAR --}}
-            <a href="{{ route('guru.jadwal.index') }}" class="flex flex-col items-center text-center bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 group transition-all hover:border-orange-200 hover:shadow-md hover:-translate-y-0.5 active:scale-95">
-                <div class="w-11 h-11 bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-md shadow-amber-200/60 mb-2 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-chalkboard-user text-base"></i>
-                </div>
-                <span class="text-[11px] font-bold text-slate-700">Jadwal Mengajar</span>
-            </a>
-
-            {{-- REKAP ABSENSI --}}
-            <a href="{{ route('guru.absensi.riwayat') }}" class="flex flex-col items-center text-center bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 group transition-all hover:border-sky-200 hover:shadow-md hover:-translate-y-0.5 active:scale-95">
-                <div class="w-11 h-11 bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-200/60 mb-2 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-clock-rotate-left text-base"></i>
-                </div>
-                <span class="text-[11px] font-bold text-slate-700">Rekap Absensi</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- MENU UTAMA — ABSENSI SISWA --}}
-    <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 px-1 flex items-center gap-2">
-            <i class="fas fa-people-group text-emerald-500"></i> Absensi Siswa
-        </h3>
-
-        <div class="grid grid-cols-2 gap-3">
-            {{-- ABSENSI SISWA --}}
-            <a href="{{ route('guru.absen-siswa.index') }}" class="flex items-center gap-3 bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 group transition-all hover:border-indigo-200 hover:shadow-md hover:-translate-y-0.5 active:scale-95">
-                <div class="w-11 h-11 shrink-0 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-200/60 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-calendar-week text-base"></i>
-                </div>
-                <div class="min-w-0">
-                    <span class="text-[11px] font-bold text-slate-700 block">Absensi Siswa</span>
-                    <span class="text-[10px] text-slate-400 block truncate">Input kehadiran kelas</span>
-                </div>
-            </a>
-
-            {{-- REKAP ABSENSI SISWA --}}
-            <a href="{{ route('guru.rekap-absen.index') }}" class="flex items-center gap-3 bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50 group transition-all hover:border-teal-200 hover:shadow-md hover:-translate-y-0.5 active:scale-95">
-                <div class="w-11 h-11 shrink-0 bg-gradient-to-br from-teal-400 to-cyan-600 flex items-center justify-center text-white shadow-md shadow-teal-200/60 group-hover:scale-110 transition-transform">
-                    <i class="fas fa-chart-simple text-base"></i>
-                </div>
-                <div class="min-w-0">
-                    <span class="text-[11px] font-bold text-slate-700 block">Rekap Absensi Siswa</span>
-                    <span class="text-[10px] text-slate-400 block truncate">Laporan kehadiran kelas</span>
-                </div>
-            </a>
-        </div>
-    </div>
-
-    {{-- MENU UTAMA — LAINNYA --}}
-    <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 px-1 flex items-center gap-2">
-            <i class="fas fa-grid-2 text-emerald-500"></i> Lainnya
-        </h3>
-
-        <div class="grid grid-cols-4 gap-3 bg-white p-4 border border-slate-100 shadow-sm shadow-slate-200/50">
-            {{-- FACE ID --}}
-            <a href="{{ route('guru.wajah.halaman') }}" class="flex flex-col items-center group transition-all">
-                <div class="w-12 h-12 bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-white shadow-md shadow-violet-200/60 group-hover:scale-110 active:scale-95 transition-all">
-                    <i class="fas fa-user-shield text-base"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-600 mt-2 text-center group-hover:text-violet-600 transition-colors">Face-ID</span>
-            </a>
-
-            {{-- AKUN --}}
-            <a href="{{ route('profile.edit') }}" class="flex flex-col items-center group transition-all">
-                <div class="w-12 h-12 bg-gradient-to-br from-slate-500 to-slate-700 flex items-center justify-center text-white shadow-md shadow-slate-200/60 group-hover:scale-110 active:scale-95 transition-all">
-                    <i class="fas fa-user-gear text-base"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-600 mt-2 text-center group-hover:text-slate-800 transition-colors">Akun</span>
-            </a>
-
-            {{-- NOTIFIKASI --}}
-            <a href="{{ route('guru.notifikasi.index') }}" class="flex flex-col items-center group transition-all">
-                <div class="w-12 h-12 bg-gradient-to-br from-rose-400 to-red-600 flex items-center justify-center text-white shadow-md shadow-rose-200/60 group-hover:scale-110 active:scale-95 transition-all">
-                    <i class="fas fa-bell text-base"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-600 mt-2 text-center group-hover:text-rose-600 transition-colors">Notifikasi</span>
-            </a>
-
-            {{-- PANDUAN --}}
-            <a href="{{ route('panduan') }}" class="flex flex-col items-center group transition-all">
-                <div class="w-12 h-12 bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center text-white shadow-md shadow-emerald-200/60 group-hover:scale-110 active:scale-95 transition-all">
-                    <i class="fas fa-book-open text-base"></i>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-600 mt-2 text-center group-hover:text-emerald-700 transition-colors">Panduan</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- INFORMASI SISTEM & BANTUAN --}}
-    <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-5 shadow-xl shadow-slate-900/10 border border-slate-700/40">
-        <!-- Background Pattern Decor -->
-        <div class="absolute -right-4 -bottom-4 opacity-5 text-emerald-400">
-            <i class="fas fa-graduation-cap text-9xl"></i>
-        </div>
-
-        <div class="relative z-10">
-            <div class="flex items-center gap-2 text-emerald-400 mb-2">
-                <div class="w-6 h-6 bg-emerald-500/10 flex items-center justify-center">
-                    <i class="fas fa-info-circle text-xs"></i>
-                </div>
-                <h4 class="text-xs font-bold uppercase tracking-wider">Mengenal SIAFI</h4>
+            <div class="inner">
+                <h3>{{ $totalAlpha }}</h3>
+                <p>Tanpa Keterangan</p>
             </div>
 
-            <p class="text-xs text-slate-300 leading-relaxed mb-4 font-light">
-                Sistem absensi cerdas berbasis <span class="text-emerald-400 font-medium">Face ID</span> & <span class="text-emerald-400 font-medium">Geolokasi</span> untuk mendukung efisiensi, akurasi, dan profesionalitas pencatatan kehadiran Bapak/Ibu Guru.
-            </p>
-
-            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-700/60">
-                <a href="{{ route('panduan') }}" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700/80 active:scale-95 py-2.5 px-3 text-xs font-medium text-slate-200 transition-all border border-slate-700">
-                    <i class="fas fa-book-open text-emerald-400"></i> Panduan
-                </a>
-                <a href="https://wa.me/6281389090873" target="_blank" class="flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 py-2.5 px-3 text-xs font-semibold text-white transition-all shadow-md shadow-emerald-950/30">
-                    <i class="fab fa-whatsapp text-sm"></i> Bantuan
-                </a>
+            <div class="small-box-icon">
+                <i class="bi bi-person-x"></i>
             </div>
+
+            <a href="{{ route('guru.absensi.riwayat') }}"
+                class="small-box-footer link-dark link-underline-opacity-0">
+                Lihat detail
+                <i class="bi bi-arrow-right-circle ms-1"></i>
+            </a>
+
+        </div>
+    </div>
+
+
+    {{-- TOTAL --}}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-danger shadow-sm">
+
+            <div class="inner">
+                <h3>{{ $totalKehadiran }}</h3>
+                <p>Total Data Kehadiran</p>
+            </div>
+
+            <div class="small-box-icon">
+                <i class="bi bi-bar-chart-line"></i>
+            </div>
+
+            <a href="{{ route('guru.absensi.riwayat') }}"
+                class="small-box-footer link-light link-underline-opacity-0">
+                Lihat detail
+                <i class="bi bi-arrow-right-circle ms-1"></i>
+            </a>
+
         </div>
     </div>
 
 </div>
+
+
+{{-- =========================================
+     ROW KEDUA: GRAFIK DAN RINGKASAN
+========================================= --}}
+
+<div class="row">
+
+    {{-- GRAFIK KEHADIRAN --}}
+    <div class="col-lg-7">
+
+        <div class="card mb-4">
+
+            <div class="card-header">
+
+                <h3 class="card-title">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Grafik Kehadiran
+                </h3>
+
+                <div class="card-tools">
+
+                    <button type="button"
+                        class="btn btn-tool"
+                        data-lte-toggle="card-collapse">
+
+                        <i class="bi bi-dash"></i>
+
+                    </button>
+
+                    <button type="button"
+                        class="btn btn-tool"
+                        data-lte-toggle="card-remove">
+
+                        <i class="bi bi-x-lg"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="card-body">
+
+                <div style="height: 280px;">
+                    <canvas id="attendanceChart"></canvas>
+                </div>
+
+            </div>
+
+            <div class="card-footer">
+
+                <div class="row text-center">
+
+                    <div class="col-4 border-end">
+                        <span class="text-success fw-bold">
+                            {{ $persenHadir }}%
+                        </span>
+                        <br>
+                        <small class="text-muted">Hadir</small>
+                    </div>
+
+                    <div class="col-4 border-end">
+                        <span class="text-warning fw-bold">
+                            {{ $persenIzin }}%
+                        </span>
+                        <br>
+                        <small class="text-muted">Izin</small>
+                    </div>
+
+                    <div class="col-4">
+                        <span class="text-danger fw-bold">
+                            {{ $persenAlpha }}%
+                        </span>
+                        <br>
+                        <small class="text-muted">Alpha</small>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {{-- RINGKASAN KEHADIRAN --}}
+    <div class="col-lg-5">
+
+        <div class="card mb-4">
+
+            <div class="card-header">
+
+                <h3 class="card-title">
+                    <i class="bi bi-pie-chart me-2"></i>
+                    Statistik Kehadiran
+                </h3>
+
+                <div class="card-tools">
+
+                    <button type="button"
+                        class="btn btn-tool"
+                        data-lte-toggle="card-collapse">
+
+                        <i class="bi bi-dash"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="text-center mb-3">
+
+                    <div style="height: 210px;">
+                        <canvas id="attendanceDoughnut"></canvas>
+                    </div>
+
+                </div>
+
+                <hr>
+
+                {{-- HADIR --}}
+                <div class="mb-3">
+
+                    <div class="d-flex justify-content-between mb-1">
+
+                        <span class="text-muted">
+                            <i class="bi bi-circle-fill text-success me-1"></i>
+                            Hadir
+                        </span>
+
+                        <strong>{{ $totalHadir }}</strong>
+
+                    </div>
+
+                    <div class="progress" style="height: 7px;">
+
+                        <div class="progress-bar bg-success"
+                            style="width: {{ $persenHadir }}%">
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {{-- IZIN --}}
+                <div class="mb-3">
+
+                    <div class="d-flex justify-content-between mb-1">
+
+                        <span class="text-muted">
+                            <i class="bi bi-circle-fill text-warning me-1"></i>
+                            Izin / Sakit
+                        </span>
+
+                        <strong>{{ $totalIzin }}</strong>
+
+                    </div>
+
+                    <div class="progress" style="height: 7px;">
+
+                        <div class="progress-bar bg-warning"
+                            style="width: {{ $persenIzin }}%">
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {{-- ALPHA --}}
+                <div class="mb-3">
+
+                    <div class="d-flex justify-content-between mb-1">
+
+                        <span class="text-muted">
+                            <i class="bi bi-circle-fill text-danger me-1"></i>
+                            Alpha
+                        </span>
+
+                        <strong>{{ $totalAlpha }}</strong>
+
+                    </div>
+
+                    <div class="progress" style="height: 7px;">
+
+                        <div class="progress-bar bg-danger"
+                            style="width: {{ $persenAlpha }}%">
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="card-footer text-center">
+
+                <a href="{{ route('guru.absensi.riwayat') }}"
+                    class="text-decoration-none">
+
+                    Lihat Riwayat Kehadiran
+                    <i class="bi bi-arrow-right ms-1"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{{-- =========================================
+     ROW KETIGA: AKTIVITAS DAN GRAFIK
+========================================= --}}
+
+<div class="row">
+
+    {{-- AKSES CEPAT --}}
+    <div class="col-lg-6">
+
+        <div class="card mb-4">
+
+            <div class="card-header">
+
+                <h3 class="card-title">
+                    <i class="bi bi-grid me-2"></i>
+                    Menu dan Aktivitas Guru
+                </h3>
+
+                <div class="card-tools">
+
+                    <button type="button"
+                        class="btn btn-tool"
+                        data-lte-toggle="card-collapse">
+
+                        <i class="bi bi-dash"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="card-body p-0">
+
+                <ul class="products-list product-list-in-card">
+
+                    {{-- ABSENSI --}}
+                    <li class="item">
+
+                        <div class="product-img">
+
+                            <div class="bg-primary text-white rounded d-flex align-items-center justify-content-center"
+                                style="width:45px;height:45px;">
+
+                                <i class="bi bi-camera fs-4"></i>
+
+                            </div>
+
+                        </div>
+
+                        <div class="product-info">
+
+                            <a href="{{ route('guru.absensi.index') }}"
+                                class="product-title">
+
+                                Absensi Guru
+
+                                <span class="badge text-bg-primary float-end">
+                                    Mulai
+                                </span>
+
+                            </a>
+
+                            <span class="product-description">
+                                Lakukan absensi menggunakan Face-ID dan Geolokasi.
+                            </span>
+
+                        </div>
+
+                    </li>
+
+
+                    {{-- JADWAL --}}
+                    <li class="item">
+
+                        <div class="product-img">
+
+                            <div class="bg-warning text-white rounded d-flex align-items-center justify-content-center"
+                                style="width:45px;height:45px;">
+
+                                <i class="bi bi-calendar-week fs-4"></i>
+
+                            </div>
+
+                        </div>
+
+                        <div class="product-info">
+
+                            <a href="{{ route('guru.jadwal.index') }}"
+                                class="product-title">
+
+                                Jadwal Mengajar
+
+                                <span class="badge text-bg-warning float-end">
+                                    Jadwal
+                                </span>
+
+                            </a>
+
+                            <span class="product-description">
+                                Lihat jadwal mengajar dan kegiatan pembelajaran.
+                            </span>
+
+                        </div>
+
+                    </li>
+
+
+                    {{-- ABSENSI SISWA --}}
+                    <li class="item">
+
+                        <div class="product-img">
+
+                            <div class="bg-success text-white rounded d-flex align-items-center justify-content-center"
+                                style="width:45px;height:45px;">
+
+                                <i class="bi bi-people fs-4"></i>
+
+                            </div>
+
+                        </div>
+
+                        <div class="product-info">
+
+                            <a href="{{ route('guru.absen-siswa.index') }}"
+                                class="product-title">
+
+                                Absensi Siswa
+
+                                <span class="badge text-bg-success float-end">
+                                    Buka
+                                </span>
+
+                            </a>
+
+                            <span class="product-description">
+                                Kelola dan input kehadiran siswa di kelas.
+                            </span>
+
+                        </div>
+
+                    </li>
+
+
+                    {{-- FACE ID --}}
+                    <li class="item">
+
+                        <div class="product-img">
+
+                            <div class="bg-danger text-white rounded d-flex align-items-center justify-content-center"
+                                style="width:45px;height:45px;">
+
+                                <i class="bi bi-person-bounding-box fs-4"></i>
+
+                            </div>
+
+                        </div>
+
+                        <div class="product-info">
+
+                            <a href="{{ route('guru.wajah.halaman') }}"
+                                class="product-title">
+
+                                Registrasi Face-ID
+
+                                <span class="badge text-bg-danger float-end">
+                                    Face ID
+                                </span>
+
+                            </a>
+
+                            <span class="product-description">
+                                Kelola data wajah untuk autentikasi absensi.
+                            </span>
+
+                        </div>
+
+                    </li>
+
+                </ul>
+
+            </div>
+
+            <div class="card-footer text-center">
+
+                <a href="{{ route('panduan') }}"
+                    class="text-decoration-none">
+
+                    <i class="bi bi-book me-1"></i>
+                    Baca Panduan Sistem
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {{-- INFORMASI SIAFI --}}
+    <div class="col-lg-6">
+
+        <div class="card mb-4">
+
+            <div class="card-header">
+
+                <h3 class="card-title">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Informasi Sistem
+                </h3>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="d-flex align-items-center mb-3">
+
+                    <div class="bg-primary text-white rounded p-3 me-3">
+                        <i class="bi bi-shield-check fs-3"></i>
+                    </div>
+
+                    <div>
+                        <h6 class="fw-bold mb-1">
+                            Sistem Absensi SIAFI
+                        </h6>
+
+                        <small class="text-muted">
+                            Smart Face Absensi SMK
+                        </small>
+                    </div>
+
+                </div>
+
+                <p class="text-muted">
+                    SIAFI merupakan sistem absensi guru berbasis
+                    Face-ID dan Geolokasi yang membantu meningkatkan
+                    akurasi serta efisiensi pencatatan kehadiran.
+                </p>
+
+                <hr>
+
+                <div class="mb-3">
+
+                    <div class="d-flex justify-content-between">
+
+                        <span>
+                            <i class="bi bi-calendar-event text-primary me-2"></i>
+                            Hari dan Tanggal
+                        </span>
+
+                        <strong class="text-end">
+                            {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <div class="d-flex justify-content-between">
+
+                        <span>
+                            <i class="bi bi-clock text-success me-2"></i>
+                            Waktu
+                        </span>
+
+                        <strong id="dashboardClock">
+                            --
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <div class="d-flex justify-content-between">
+
+                        <span>
+                            <i class="bi bi-person-circle text-info me-2"></i>
+                            Pengguna
+                        </span>
+
+                        <strong>
+                            {{ Auth::user()->name }}
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <a href="https://wa.me/6281389090873"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-success w-100">
+
+                    <i class="bi bi-whatsapp me-2"></i>
+                    Hubungi Bantuan
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 @endsection
+
+
+{{-- =========================================
+     JAVASCRIPT CHART
+========================================= --}}
+
+@push('scripts')
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const hadir = Number(@json($totalHadir));
+    const izin = Number(@json($totalIzin));
+    const alpha = Number(@json($totalAlpha));
+
+    // ==================================
+    // GRAFIK AREA KEHADIRAN
+    // ==================================
+
+    const attendanceCanvas = document.getElementById('attendanceChart');
+
+    if (attendanceCanvas) {
+
+        new Chart(attendanceCanvas, {
+
+            type: 'line',
+
+            data: {
+
+                labels: ['Hadir', 'Izin / Sakit', 'Alpha'],
+
+                datasets: [{
+
+                    label: 'Jumlah Kehadiran',
+
+                    data: [hadir, izin, alpha],
+
+                    backgroundColor: 'rgba(60, 141, 188, 0.20)',
+
+                    borderColor: '#3c8dbc',
+
+                    borderWidth: 3,
+
+                    fill: true,
+
+                    tension: 0.4,
+
+                    pointRadius: 5,
+
+                    pointBackgroundColor: '#3c8dbc'
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    }
+
+                },
+
+                scales: {
+
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        },
+                        grid: {
+                            color: '#eeeeee'
+                        }
+                    },
+
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+
+                }
+
+            }
+
+        });
+
+    }
+
+
+    // ==================================
+    // GRAFIK DONUT
+    // ==================================
+
+    const doughnutCanvas = document.getElementById('attendanceDoughnut');
+
+    if (doughnutCanvas) {
+
+        new Chart(doughnutCanvas, {
+
+            type: 'doughnut',
+
+            data: {
+
+                labels: ['Hadir', 'Izin / Sakit', 'Alpha'],
+
+                datasets: [{
+
+                    data: [hadir, izin, alpha],
+
+                    backgroundColor: [
+                        '#00a65a',
+                        '#f39c12',
+                        '#dd4b39'
+                    ],
+
+                    borderWidth: 2,
+
+                    borderColor: '#ffffff'
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                cutout: '65%',
+
+                plugins: {
+
+                    legend: {
+
+                        position: 'bottom',
+
+                        labels: {
+                            usePointStyle: true,
+                            padding: 18
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+    }
+
+
+    // ==================================
+    // JAM DIGITAL
+    // ==================================
+
+    function updateClock() {
+
+        const clock = document.getElementById('dashboardClock');
+
+        if (!clock) return;
+
+        clock.textContent = new Intl.DateTimeFormat('id-ID', {
+
+            timeZone: 'Asia/Jakarta',
+
+            hour: '2-digit',
+
+            minute: '2-digit',
+
+            second: '2-digit'
+
+        }).format(new Date());
+
+    }
+
+    updateClock();
+
+    setInterval(updateClock, 1000);
+
+});
+</script>
+
+@endpush

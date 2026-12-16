@@ -125,16 +125,11 @@ class AbsensiController extends Controller
         // 2. Kirim Notifikasi PWA (Chrome / Taskbar HP)
         $titlePwa = "Pengajuan Izin Disetujui! ✅";
         $bodyPwa = "Izin Anda pada tanggal {$tanggalPilihan} telah disetujui oleh admin.";
-        $urlPwa = url('/guru/riwayat-absen');
+        $urlPwa = route('guru.absensi.riwayat');
 
-        if ($absensi->guru && isset($absensi->guru->device) && count($absensi->guru->device) > 0) {
+        if ($absensi->guru && $absensi->guru->device->isNotEmpty()) {
             foreach ($absensi->guru->device as $device) {
-                if ($device->push_subscription) {
-                    PushNotificationService::sendToUser($device->push_subscription, $titlePwa, $bodyPwa, $urlPwa);
-                }
-                if ($device->fcm_token) {
-                    PushNotificationService::sendToUser($device->fcm_token, $titlePwa, $bodyPwa, $urlPwa);
-                }
+                PushNotificationService::sendToDevice($device, $titlePwa, $bodyPwa, $urlPwa);
             }
         } else {
             if ($user && isset($user->fcm_token)) {
@@ -221,16 +216,11 @@ class AbsensiController extends Controller
         // 2. Kirim Notifikasi PWA (Taskbar HP)
         $titlePwa = "Pengajuan Izin Ditolak ❌";
         $bodyPwa = "Pengajuan izin Anda pada tanggal {$tanggalPilihan} ditolak oleh admin.";
-        $urlPwa = url('/guru/riwayat-absen');
+        $urlPwa = route('guru.absensi.riwayat');
 
-        if ($absensi->guru && isset($absensi->guru->device) && count($absensi->guru->device) > 0) {
+        if ($absensi->guru && $absensi->guru->device->isNotEmpty()) {
             foreach ($absensi->guru->device as $device) {
-                if ($device->push_subscription) {
-                    PushNotificationService::sendToUser($device->push_subscription, $titlePwa, $bodyPwa, $urlPwa);
-                }
-                if ($device->fcm_token) {
-                    PushNotificationService::sendToUser($device->fcm_token, $titlePwa, $bodyPwa, $urlPwa);
-                }
+                PushNotificationService::sendToDevice($device, $titlePwa, $bodyPwa, $urlPwa);
             }
         } else {
             if ($user && isset($user->fcm_token)) {

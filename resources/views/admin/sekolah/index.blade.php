@@ -1,313 +1,687 @@
+
 @extends('layouts.admin')
+
 @section('title', 'Management Profil Sekolah')
 
 @section('content')
-<div class="space-y-8">
+<div class="container-fluid">
 
-    {{-- Alert Success --}}
+    {{-- ALERT NOTIFIKASI --}}
     @if(session('success'))
-        <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <span>{{ session('success') }}</span>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            </button>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i>
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
-    {{-- Alert Error --}}
     @if(session('error'))
-        <div class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <span>{{ session('error') }}</span>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            </button>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-exclamation me-2"></i>
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
-    @if ($sekolahs->isEmpty())
-        {{-- SETUP INITIAL FORM (JIKA BELUM ADA DATA) --}}
-        <div class="max-w-4xl mx-auto bg-white shadow-sm overflow-hidden border border-gray-200">
-            <div class="p-8 text-center bg-gradient-to-r from-indigo-600 to-violet-600 text-white">
-                <svg class="w-14 h-14 mx-auto mb-3 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                </svg>
-                <h2 class="text-2xl font-extrabold mb-1 tracking-wider">Setup Profil Sekolah</h2>
-                <p class="text-indigo-100 text-sm">Data sekolah belum dikonfigurasi. Silakan lengkapi form berikut untuk memulai.</p>
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <div class="fw-bold mb-2">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                Terdapat kesalahan pada input:
             </div>
-
-            <form action="{{ route('admin.sekolah.store') }}" method="POST" enctype="multipart/form-data" class="p-8 space-y-8">
-                @csrf
-                
-                <div>
-                    <h3 class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-4 border-b border-gray-200 pb-2">1. Informasi Utama & Media</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Sekolah <span class="text-rose-500">*</span></label>
-                            <input type="text" name="nama_sekolah" value="{{ old('nama_sekolah') }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Logo Sekolah</label>
-                            <input type="file" name="logo_sekolah" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Foto Sekolah / Gedung</label>
-                            <input type="file" name="foto_sekolah" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-4 border-b border-gray-200 pb-2">2. Kontak & Jam Operasional</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">No. Telepon</label>
-                            <input type="text" name="no_telp" value="{{ old('no_telp') }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Email Sekolah</label>
-                            <input type="email" name="email" value="{{ old('email') }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Jam Masuk <span class="text-rose-500">*</span></label>
-                            <input type="time" name="jam_masuk" value="{{ old('jam_masuk') }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Jam Keluar <span class="text-rose-500">*</span></label>
-                            <input type="time" name="jam_keluar" value="{{ old('jam_keluar') }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-4 border-b border-gray-200 pb-2">3. Area & Lokasi Presensi</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Latitude <span class="text-rose-500">*</span></label>
-                            <input type="text" name="latitude" value="{{ old('latitude') }}" placeholder="-6.123456" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Longitude <span class="text-rose-500">*</span></label>
-                            <input type="text" name="longitude" value="{{ old('longitude') }}" placeholder="106.123456" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Radius Meter <span class="text-rose-500">*</span></label>
-                            <input type="number" name="radius" value="{{ old('radius') }}" placeholder="e.g. 100" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Alamat Lengkap <span class="text-rose-500">*</span></label>
-                        <textarea name="alamat" rows="3" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" required>{{ old('alamat') }}</textarea>
-                    </div>
-                </div>
-
-                <div class="pt-4 border-t border-gray-200 flex justify-end">
-                    <button type="submit" class="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold px-6 py-2.5 shadow-md transition duration-200">
-                        Simpan Profil
-                    </button>
-                </div>
-            </form>
+            <ul class="mb-0 ps-4">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
-    @else
-        {{-- VIEW & EDIT PROFIL SEKOLAH --}}
-        @php $sekolah = $sekolahs->first(); @endphp
-        
-        <div class="max-w-5xl mx-auto bg-white shadow-sm overflow-hidden border border-gray-200" id="profileContainer">
-            
-            {{-- Header / Hero Image --}}
-            <div class="h-72 bg-gray-100 relative">
-                @if($sekolah->foto_sekolah)
-                    <img src="{{ asset('storage/' . $sekolah->foto_sekolah) }}" alt="Foto Sekolah" class="w-full h-full object-cover">
-                @else
-                    <div class="w-full h-full bg-gradient-to-r from-indigo-500 to-violet-600 flex items-center justify-center text-white font-semibold">Foto Gedung Sekolah Belum Diatur</div>
-                @endif
-                <div class="absolute inset-0 bg-black/30"></div>
-                
-                <button onclick="toggleMode()" id="btnToggle" class="absolute top-6 right-6 bg-white/80 hover:bg-white text-gray-900 font-semibold px-5 py-2.5 shadow-md border border-gray-200/50 backdrop-blur-md transition flex items-center gap-2 text-sm z-20">
-                    <svg id="editIcon" class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
-                    </svg>
-                    <span id="btnText">Edit Profil</span>
-                </button>
-            </div>
+    @endif
 
-            {{-- Logo & Judul --}}
-            <div class="px-8 pb-6 relative flex flex-col sm:flex-row items-center sm:items-end gap-5 -mt-20 mb-4 z-10">
-                <div class="w-36 h-36 bg-white p-2 shadow-lg border border-gray-200 overflow-hidden flex items-center justify-center">
-                    @if($sekolah->logo_sekolah)
-                        <img src="{{ asset('storage/' . $sekolah->logo_sekolah) }}" alt="Logo" class="w-full h-full object-contain">
-                    @else
-                        <div class="w-full h-full bg-gray-50 flex items-center justify-center text-xs text-gray-400 font-bold">NO LOGO</div>
-                    @endif
-                </div>
-                <div class="text-center sm:text-left pt-2">
-                    <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">{{ $sekolah->nama_sekolah }}</h1>
-                    <p class="text-xs font-semibold text-emerald-700 bg-emerald-50 inline-block px-3 py-1 mt-2 border border-emerald-200">Sistem Geofencing Aktif ({{ $sekolah->radius }} Meter)</p>
-                </div>
-            </div>
+    @if($sekolahs->isEmpty())
 
-            <hr class="border-gray-200 mx-8">
+        {{-- SETUP AWAL PROFIL SEKOLAH --}}
+        <div class="row justify-content-center">
+            <div class="col-xl-10 col-lg-11">
 
-            {{-- TAMPILAN VIEW MODE --}}
-            <div id="viewMode" class="p-8 grid grid-cols-1 md:grid-cols-3 gap-8 transition-opacity duration-300">
-                
-                <div class="md:col-span-2 space-y-6">
-                    <div>
-                        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Alamat Lengkap</span>
-                        <p class="text-gray-700 mt-1 leading-relaxed font-medium">{{ $sekolah->alamat }}</p>
+                <div class="card card-success card-outline shadow-sm">
+
+                    <div class="card-header bg-success text-white py-4">
+                        <div class="text-center">
+                            <i class="fa-solid fa-school fa-3x mb-3"></i>
+                            <h4 class="fw-bold mb-1">Setup Profil Sekolah</h4>
+                            <p class="mb-0 text-white-50">
+                                Data sekolah belum dikonfigurasi. Silakan lengkapi informasi berikut.
+                            </p>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">No. Telepon</span>
-                            <p class="text-gray-900 font-semibold mt-0.5">{{ $sekolah->no_telp ?? '-' }}</p>
-                        </div>
-                        <div>
-                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Email</span>
-                            <p class="text-gray-900 font-semibold mt-0.5">{{ $sekolah->email ?? '-' }}</p>
-                        </div>
-                        <div>
-                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Jam Operasional Masuk</span>
-                            <p class="text-emerald-600 font-bold mt-0.5 text-lg">{{ \Carbon\Carbon::parse($sekolah->jam_masuk)->format('H:i') }} WIB</p>
-                        </div>
-                        <div>
-                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Jam Operasional Keluar</span>
-                            <p class="text-rose-600 font-bold mt-0.5 text-lg">{{ \Carbon\Carbon::parse($sekolah->jam_keluar)->format('H:i') }} WIB</p>
-                        </div>
-                    </div>
-                </div>
-                
-                {{-- Side Card Coordinates --}}
-                <div class="bg-gray-50 p-6 border border-gray-200 flex flex-col justify-between">
-                    <div class="space-y-4">
-                        <h4 class="font-bold text-gray-900 border-b border-gray-200 pb-2 flex items-center gap-1.5 text-sm">
-                            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            </svg>
-                            Koordinat Maps
-                        </h4>
-                        <div class="text-xs">
-                            <span class="text-gray-400 font-medium block">Latitude</span>
-                            <code class="text-indigo-700 font-mono text-sm bg-indigo-50 border border-indigo-100 px-2.5 py-1 inline-block mt-1 font-semibold">{{ $sekolah->latitude }}</code>
-                        </div>
-                        <div class="text-xs">
-                            <span class="text-gray-400 font-medium block">Longitude</span>
-                            <code class="text-indigo-700 font-mono text-sm bg-indigo-50 border border-indigo-100 px-2.5 py-1 inline-block mt-1 font-semibold">{{ $sekolah->longitude }}</code>
-                        </div>
-                        <div class="text-xs">
-                            <span class="text-gray-400 font-medium block">Radius Jangkauan</span>
-                            <span class="text-gray-900 font-bold block text-sm mt-1">{{ $sekolah->radius }} Meter</span>
-                        </div>
-                    </div>
-                    
-                    <form action="{{ route('admin.sekolah.destroy', $sekolah->id) }}" method="POST" onsubmit="return confirm('Menghapus data profil akan mereset pengaturan dashboard sekolah. Lanjutkan?')" class="mt-6 pt-4 border-t border-gray-200">
+                    <form action="{{ route('admin.sekolah.store') }}"
+                          method="POST"
+                          enctype="multipart/form-data">
+
                         @csrf
-                        @method('DELETE')
-                        <button type="submit" class="text-xs text-rose-600 hover:text-rose-800 font-medium flex items-center gap-1 transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                            </svg>
-                            Hapus & Reset Profil
-                        </button>
+
+                        <div class="card-body p-4">
+
+                            {{-- 1. INFORMASI UTAMA --}}
+                            <div class="mb-4">
+                                <h6 class="text-success fw-bold text-uppercase border-bottom pb-2 mb-3">
+                                    <i class="fa-solid fa-school me-2"></i>
+                                    1. Informasi Utama dan Media
+                                </h6>
+
+                                <div class="row g-3">
+
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">
+                                            Nama Sekolah <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text"
+                                               name="nama_sekolah"
+                                               value="{{ old('nama_sekolah') }}"
+                                               class="form-control"
+                                               placeholder="Masukkan nama sekolah"
+                                               required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Logo Sekolah</label>
+                                        <input type="file"
+                                               name="logo_sekolah"
+                                               class="form-control"
+                                               accept="image/*">
+                                        <small class="text-muted">
+                                            Pilih file gambar logo sekolah.
+                                        </small>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Foto Sekolah / Gedung</label>
+                                        <input type="file"
+                                               name="foto_sekolah"
+                                               class="form-control"
+                                               accept="image/*">
+                                        <small class="text-muted">
+                                            Pilih foto gedung sekolah.
+                                        </small>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            {{-- 2. KONTAK DAN OPERASIONAL --}}
+                            <div class="mb-4">
+                                <h6 class="text-success fw-bold text-uppercase border-bottom pb-2 mb-3">
+                                    <i class="fa-solid fa-address-book me-2"></i>
+                                    2. Kontak dan Jam Operasional
+                                </h6>
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">No. Telepon</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fa-solid fa-phone"></i>
+                                            </span>
+                                            <input type="text"
+                                                   name="no_telp"
+                                                   value="{{ old('no_telp') }}"
+                                                   class="form-control"
+                                                   placeholder="Nomor telepon sekolah">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Email Sekolah</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fa-solid fa-envelope"></i>
+                                            </span>
+                                            <input type="email"
+                                                   name="email"
+                                                   value="{{ old('email') }}"
+                                                   class="form-control"
+                                                   placeholder="email@sekolah.sch.id">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">
+                                            Jam Masuk <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fa-solid fa-clock text-success"></i>
+                                            </span>
+                                            <input type="time"
+                                                   name="jam_masuk"
+                                                   value="{{ old('jam_masuk') }}"
+                                                   class="form-control"
+                                                   required>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">
+                                            Jam Keluar <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fa-solid fa-clock text-danger"></i>
+                                            </span>
+                                            <input type="time"
+                                                   name="jam_keluar"
+                                                   value="{{ old('jam_keluar') }}"
+                                                   class="form-control"
+                                                   required>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            {{-- 3. LOKASI PRESENSI --}}
+                            <div class="mb-2">
+                                <h6 class="text-success fw-bold text-uppercase border-bottom pb-2 mb-3">
+                                    <i class="fa-solid fa-location-dot me-2"></i>
+                                    3. Area dan Lokasi Presensi
+                                </h6>
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">
+                                            Latitude <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text"
+                                               name="latitude"
+                                               value="{{ old('latitude') }}"
+                                               class="form-control"
+                                               placeholder="-6.123456"
+                                               required>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">
+                                            Longitude <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text"
+                                               name="longitude"
+                                               value="{{ old('longitude') }}"
+                                               class="form-control"
+                                               placeholder="106.123456"
+                                               required>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">
+                                            Radius Meter <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group">
+                                            <input type="number"
+                                                   name="radius"
+                                                   value="{{ old('radius') }}"
+                                                   class="form-control"
+                                                   placeholder="100"
+                                                   min="1"
+                                                   required>
+                                            <span class="input-group-text">Meter</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">
+                                            Alamat Lengkap <span class="text-danger">*</span>
+                                        </label>
+                                        <textarea name="alamat"
+                                                  rows="3"
+                                                  class="form-control"
+                                                  placeholder="Masukkan alamat lengkap sekolah"
+                                                  required>{{ old('alamat') }}</textarea>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="card-footer bg-light d-flex justify-content-end">
+                            <button type="submit" class="btn btn-success px-4">
+                                <i class="fa-solid fa-floppy-disk me-2"></i>
+                                Simpan Profil Sekolah
+                            </button>
+                        </div>
+
                     </form>
                 </div>
             </div>
+        </div>
 
-            {{-- TAMPILAN EDIT MODE --}}
-            <div id="editMode" class="p-8 hidden transition-opacity duration-300">
-                <form action="{{ route('admin.sekolah.update', $sekolah->id) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+    @else
+
+        @php $sekolah = $sekolahs->first(); @endphp
+
+        {{-- PROFIL SEKOLAH --}}
+        <div class="card card-success card-outline shadow-sm" id="profileContainer">
+
+            {{-- HEADER --}}
+            <div class="card-header">
+                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                    <div>
+                        <h3 class="card-title fw-bold">
+                            <i class="fa-solid fa-school me-2 text-success"></i>
+                            Profil Sekolah
+                        </h3>
+                        <div class="text-muted small mt-2">
+                            Informasi identitas, kontak, operasional, dan lokasi sekolah.
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            onclick="toggleMode()"
+                            id="btnToggle"
+                            class="btn btn-success">
+                        <i class="fa-solid fa-pen-to-square me-2" id="editIcon"></i>
+                        <span id="btnText">Edit Profil</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- FOTO GEDUNG --}}
+            <div class="position-relative">
+                @if($sekolah->foto_sekolah)
+                    <img src="{{ asset('storage/' . $sekolah->foto_sekolah) }}"
+                         alt="Foto Sekolah"
+                         class="w-100"
+                         style="height: 280px; object-fit: cover;">
+                @else
+                    <div class="bg-secondary d-flex flex-column align-items-center justify-content-center text-white"
+                         style="height: 280px;">
+                        <i class="fa-solid fa-building fa-4x mb-3"></i>
+                        <h5 class="fw-bold">Foto Gedung Sekolah Belum Diatur</h5>
+                    </div>
+                @endif
+            </div>
+
+            {{-- IDENTITAS SEKOLAH --}}
+            <div class="card-body border-bottom">
+                <div class="row align-items-center g-3">
+
+                    <div class="col-auto">
+                        <div class="bg-white border rounded shadow-sm d-flex align-items-center justify-content-center overflow-hidden"
+                             style="width: 110px; height: 110px;">
+                            @if($sekolah->logo_sekolah)
+                                <img src="{{ asset('storage/' . $sekolah->logo_sekolah) }}"
+                                     alt="Logo Sekolah"
+                                     class="img-fluid p-2"
+                                     style="max-height: 100%; object-fit: contain;">
+                            @else
+                                <div class="text-center text-muted">
+                                    <i class="fa-solid fa-image fa-2x"></i>
+                                    <div class="small mt-1">NO LOGO</div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <h3 class="fw-bold mb-2">{{ $sekolah->nama_sekolah }}</h3>
+                        <span class="badge bg-success">
+                            <i class="fa-solid fa-location-crosshairs me-1"></i>
+                            Sistem Geofencing Aktif
+                        </span>
+                        <span class="badge bg-secondary">
+                            Radius {{ $sekolah->radius }} Meter
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+            {{-- VIEW MODE --}}
+            <div id="viewMode">
+                <div class="card-body">
+                    <div class="row g-4">
+
+                        {{-- INFORMASI SEKOLAH --}}
+                        <div class="col-lg-8">
+
+                            <h6 class="fw-bold text-success text-uppercase border-bottom pb-2 mb-3">
+                                <i class="fa-solid fa-circle-info me-2"></i>
+                                Informasi Sekolah
+                            </h6>
+
+                            <div class="mb-4">
+                                <label class="text-muted small fw-semibold">Alamat Lengkap</label>
+                                <p class="mb-0 mt-1">
+                                    <i class="fa-solid fa-map-location-dot text-success me-2"></i>
+                                    {{ $sekolah->alamat }}
+                                </p>
+                            </div>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <div class="info-box shadow-none border">
+                                        <span class="info-box-icon text-bg-light">
+                                            <i class="fa-solid fa-phone text-success"></i>
+                                        </span>
+                                        <div class="info-box-content">
+                                            <span class="info-box-text">Nomor Telepon</span>
+                                            <span class="info-box-number fs-6">
+                                                {{ $sekolah->no_telp ?? '-' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="info-box shadow-none border">
+                                        <span class="info-box-icon text-bg-light">
+                                            <i class="fa-solid fa-envelope text-success"></i>
+                                        </span>
+                                        <div class="info-box-content">
+                                            <span class="info-box-text">Email Sekolah</span>
+                                            <span class="info-box-number fs-6 text-break">
+                                                {{ $sekolah->email ?? '-' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="info-box shadow-none border">
+                                        <span class="info-box-icon text-bg-light">
+                                            <i class="fa-solid fa-right-to-bracket text-success"></i>
+                                        </span>
+                                        <div class="info-box-content">
+                                            <span class="info-box-text">Jam Operasional Masuk</span>
+                                            <span class="info-box-number fs-5 text-success">
+                                                {{ \Carbon\Carbon::parse($sekolah->jam_masuk)->format('H:i') }} WIB
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="info-box shadow-none border">
+                                        <span class="info-box-icon text-bg-light">
+                                            <i class="fa-solid fa-right-from-bracket text-danger"></i>
+                                        </span>
+                                        <div class="info-box-content">
+                                            <span class="info-box-text">Jam Operasional Keluar</span>
+                                            <span class="info-box-number fs-5 text-danger">
+                                                {{ \Carbon\Carbon::parse($sekolah->jam_keluar)->format('H:i') }} WIB
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        {{-- LOKASI DAN GEOFENCING --}}
+                        <div class="col-lg-4">
+                            <div class="card card-outline card-success h-100 mb-0">
+
+                                <div class="card-header">
+                                    <h3 class="card-title fw-bold">
+                                        <i class="fa-solid fa-map-location-dot me-2 text-success"></i>
+                                        Koordinat Maps
+                                    </h3>
+                                </div>
+
+                                <div class="card-body">
+
+                                    <div class="mb-3">
+                                        <label class="text-muted small fw-semibold">Latitude</label>
+                                        <div class="mt-1">
+                                            <code class="fs-6">{{ $sekolah->latitude }}</code>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="text-muted small fw-semibold">Longitude</label>
+                                        <div class="mt-1">
+                                            <code class="fs-6">{{ $sekolah->longitude }}</code>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="text-muted small fw-semibold">Radius Jangkauan</label>
+                                        <h5 class="fw-bold text-success mb-0">
+                                            {{ $sekolah->radius }} Meter
+                                        </h5>
+                                    </div>
+
+                                    <hr>
+
+                                    <a href="https://www.google.com/maps?q={{ $sekolah->latitude }},{{ $sekolah->longitude }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn btn-outline-success btn-sm w-100 mb-3">
+                                        <i class="fa-solid fa-map me-2"></i>
+                                        Lihat Lokasi di Google Maps
+                                    </a>
+
+                                    <form action="{{ route('admin.sekolah.destroy', $sekolah->id) }}"
+                                          method="POST"
+                                          id="deleteProfileForm">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm w-100"
+                                                onclick="confirmDeleteProfile()">
+                                            <i class="fa-solid fa-trash-can me-2"></i>
+                                            Hapus & Reset Profil
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {{-- EDIT MODE --}}
+            <div id="editMode" class="d-none">
+
+                <form action="{{ route('admin.sekolah.update', $sekolah->id) }}"
+                      method="POST"
+                      enctype="multipart/form-data">
+
                     @csrf
                     @method('PUT')
 
-                    <h3 class="text-lg font-bold text-gray-900 border-b border-gray-200 pb-2 mb-4 flex items-center gap-2">
-                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                        </svg>
-                        Edit Detail Profil
-                    </h3>
+                    <div class="card-body">
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Sekolah <span class="text-rose-500">*</span></label>
-                            <input type="text" name="nama_sekolah" value="{{ old('nama_sekolah', $sekolah->nama_sekolah) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>
+                        {{-- INFORMASI UTAMA --}}
+                        <div class="mb-4">
+                            <h6 class="fw-bold text-success text-uppercase border-bottom pb-2 mb-3">
+                                <i class="fa-solid fa-school me-2"></i>
+                                1. Informasi Utama dan Media
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">
+                                        Nama Sekolah <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           name="nama_sekolah"
+                                           value="{{ old('nama_sekolah', $sekolah->nama_sekolah) }}"
+                                           class="form-control"
+                                           required>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Ubah Logo Sekolah</label>
+                                    <input type="file"
+                                           name="logo_sekolah"
+                                           class="form-control"
+                                           accept="image/*">
+                                    @if($sekolah->logo_sekolah)
+                                        <small class="text-muted">
+                                            Logo saat ini tersedia. Kosongkan jika tidak ingin mengubahnya.
+                                        </small>
+                                    @endif
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Ubah Foto Gedung</label>
+                                    <input type="file"
+                                           name="foto_sekolah"
+                                           class="form-control"
+                                           accept="image/*">
+                                    @if($sekolah->foto_sekolah)
+                                        <small class="text-muted">
+                                            Foto saat ini tersedia. Kosongkan jika tidak ingin mengubahnya.
+                                        </small>
+                                    @endif
+                                </div>
+
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Ubah Logo</label>
-                            <input type="file" name="logo_sekolah" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+
+                        {{-- KONTAK DAN OPERASIONAL --}}
+                        <div class="mb-4">
+                            <h6 class="fw-bold text-success text-uppercase border-bottom pb-2 mb-3">
+                                <i class="fa-solid fa-address-book me-2"></i>
+                                2. Kontak dan Jam Operasional
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">No. Telepon</label>
+                                    <input type="text"
+                                           name="no_telp"
+                                           value="{{ old('no_telp', $sekolah->no_telp) }}"
+                                           class="form-control">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Email Sekolah</label>
+                                    <input type="email"
+                                           name="email"
+                                           value="{{ old('email', $sekolah->email) }}"
+                                           class="form-control">
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Jam Masuk <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="time"
+                                           name="jam_masuk"
+                                           value="{{ old('jam_masuk', \Carbon\Carbon::parse($sekolah->jam_masuk)->format('H:i')) }}"
+                                           class="form-control"
+                                           required>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Jam Keluar <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="time"
+                                           name="jam_keluar"
+                                           value="{{ old('jam_keluar', \Carbon\Carbon::parse($sekolah->jam_keluar)->format('H:i')) }}"
+                                           class="form-control"
+                                           required>
+                                </div>
+
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Ubah Foto Gedung</label>
-                            <input type="file" name="foto_sekolah" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+
+                        {{-- LOKASI --}}
+                        <div class="mb-2">
+                            <h6 class="fw-bold text-success text-uppercase border-bottom pb-2 mb-3">
+                                <i class="fa-solid fa-location-dot me-2"></i>
+                                3. Area dan Lokasi Presensi
+                            </h6>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        Latitude <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           name="latitude"
+                                           value="{{ old('latitude', $sekolah->latitude) }}"
+                                           class="form-control"
+                                           required>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        Longitude <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           name="longitude"
+                                           value="{{ old('longitude', $sekolah->longitude) }}"
+                                           class="form-control"
+                                           required>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        Radius (Meter) <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number"
+                                           name="radius"
+                                           value="{{ old('radius', $sekolah->radius) }}"
+                                           class="form-control"
+                                           min="1"
+                                           required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">
+                                        Alamat Lengkap <span class="text-danger">*</span>
+                                    </label>
+                                    <textarea name="alamat"
+                                              rows="3"
+                                              class="form-control"
+                                              required>{{ old('alamat', $sekolah->alamat) }}</textarea>
+                                </div>
+
+                            </div>
                         </div>
+
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">No. Telepon</label>
-                            <input type="text" name="no_telp" value="{{ old('no_telp', $sekolah->no_telp) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Email Sekolah</label>
-                            <input type="email" name="email" value="{{ old('email', $sekolah->email) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Jam Masuk <span class="text-rose-500">*</span></label>
-                            <input type="time" name="jam_masuk" value="{{ old('jam_masuk', \Carbon\Carbon::parse($sekolah->jam_masuk)->format('H:i')) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Jam Keluar <span class="text-rose-500">*</span></label>
-                            <input type="time" name="jam_keluar" value="{{ old('jam_keluar', \Carbon\Carbon::parse($sekolah->jam_keluar)->format('H:i')) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Latitude <span class="text-rose-500">*</span></label>
-                            <input type="text" name="latitude" value="{{ old('latitude', $sekolah->latitude) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Longitude <span class="text-rose-500">*</span></label>
-                            <input type="text" name="longitude" value="{{ old('longitude', $sekolah->longitude) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Radius (Meter) <span class="text-rose-500">*</span></label>
-                            <input type="number" name="radius" value="{{ old('radius', $sekolah->radius) }}" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>
-                        </div>
-                        <div class="md:col-span-3">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Alamat Lengkap <span class="text-rose-500">*</span></label>
-                            <textarea name="alamat" rows="3" class="w-full px-4 py-2 bg-white border border-gray-300 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required>{{ old('alamat', $sekolah->alamat) }}</textarea>
-                        </div>
-                    </div>
-
-                    <div class="pt-6 border-t border-gray-200 flex justify-end gap-3">
-                        <button type="button" onclick="toggleMode()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-5 py-2.5 transition">
+                    <div class="card-footer bg-light d-flex flex-column flex-sm-row justify-content-end gap-2">
+                        <button type="button"
+                                onclick="toggleMode()"
+                                class="btn btn-secondary">
+                            <i class="fa-solid fa-xmark me-2"></i>
                             Batal
                         </button>
-                        <button type="submit" class="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold px-6 py-2.5 shadow-md transition">
+
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>
                             Simpan Perubahan
                         </button>
                     </div>
+
                 </form>
             </div>
 
         </div>
-    @endif
-</div>
 
+    @endif
+
+</div>
+@endsection
+
+@push('scripts')
 <script>
     function toggleMode() {
         const viewMode = document.getElementById('viewMode');
@@ -315,17 +689,78 @@
         const btnText = document.getElementById('btnText');
         const editIcon = document.getElementById('editIcon');
 
-        if (editMode.classList.contains('hidden')) {
-            viewMode.classList.add('hidden');
-            editMode.classList.remove('hidden');
-            btnText.innerText = 'Lihat Profil';
-            editIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>`;
+        if (!viewMode || !editMode) return;
+
+        const isEditing = !editMode.classList.contains('d-none');
+
+        if (isEditing) {
+            editMode.classList.add('d-none');
+            viewMode.classList.remove('d-none');
+
+            btnText.textContent = 'Edit Profil';
+            editIcon.className = 'fa-solid fa-pen-to-square me-2';
         } else {
-            editMode.classList.add('hidden');
-            viewMode.classList.remove('hidden');
-            btnText.innerText = 'Edit Profil';
-            editIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>`;
+            viewMode.classList.add('d-none');
+            editMode.classList.remove('d-none');
+
+            btnText.textContent = 'Lihat Profil';
+            editIcon.className = 'fa-solid fa-eye me-2';
         }
     }
+
+    function confirmDeleteProfile() {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Hapus Profil Sekolah?',
+                text: 'Menghapus data profil akan mereset pengaturan dashboard sekolah. Tindakan ini tidak dapat dibatalkan.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Hapus Profil',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteProfileForm').submit();
+                }
+            });
+        } else {
+            if (confirm('Menghapus data profil akan mereset pengaturan dashboard sekolah. Lanjutkan?')) {
+                document.getElementById('deleteProfileForm').submit();
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        @if($errors->any() && isset($sekolah))
+            const viewMode = document.getElementById('viewMode');
+            const editMode = document.getElementById('editMode');
+            const btnText = document.getElementById('btnText');
+            const editIcon = document.getElementById('editIcon');
+
+            if (viewMode && editMode) {
+                viewMode.classList.add('d-none');
+                editMode.classList.remove('d-none');
+                btnText.textContent = 'Lihat Profil';
+                editIcon.className = 'fa-solid fa-eye me-2';
+            }
+        @endif
+    });
 </script>
-@endsection
+
+@if(session('success') || session('error'))
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: @json(session('success') ? 'success' : 'error'),
+                title: @json(session('success') ? 'Berhasil' : 'Gagal'),
+                text: @json(session('success') ?? session('error')),
+                confirmButtonColor: '#198754'
+            });
+        }
+    });
+</script>
+@endif
+@endpush

@@ -3,99 +3,136 @@
 
     const cfg = window.ABSENSI_CONFIG;
     const FLASH_KEY = 'absensi_flash';
+    const $ = (id) => document.getElementById(id);
 
     const els = {
-        namaGuru: document.getElementById('nama-guru'),
-        tanggal: document.getElementById('tanggal-hari-ini'),
+        namaGuru: $('nama-guru'),
+        tanggal: $('tanggal-hari-ini'),
 
-        ringkasanLoading: document.getElementById('ringkasan-loading'),
-        ringkasanContent: document.getElementById('ringkasan-content'),
-        infoJadwal: document.getElementById('info-jadwal'),
-        infoJamMasuk: document.getElementById('info-jam-masuk'),
-        infoJamKeluar: document.getElementById('info-jam-keluar'),
-        statusBanner: document.getElementById('status-banner'),
-        aksiArea: document.getElementById('aksi-area'),
+        ringkasanLoading: $('ringkasan-loading'),
+        ringkasanContent: $('ringkasan-content'),
+        infoJadwal: $('info-jadwal'),
+        infoJamMasuk: $('info-jam-masuk'),
+        infoJamKeluar: $('info-jam-keluar'),
+        statusBanner: $('status-banner'),
+        aksiArea: $('aksi-area'),
 
-        modal: document.getElementById('camera-modal'),
-        modalTitle: document.getElementById('modal-title'),
-        modalClose: document.getElementById('modal-close'),
-        modalCameraView: document.getElementById('modal-camera-view'),
-        modalSuccessView: document.getElementById('modal-success-view'),
-        modalSuccessText: document.getElementById('modal-success-text'),
-        modalError: document.getElementById('modal-error'),
-        modalSubmit: document.getElementById('btn-submit-absen'),
+        modal: $('camera-modal'),
+        modalTitle: $('modal-title'),
+        modalCameraView: $('modal-camera-view'),
+        modalSuccessView: $('modal-success-view'),
+        modalSuccessText: $('modal-success-text'),
+        modalError: $('modal-error'),
+        modalSubmit: $('btn-submit-absen'),
 
-        video: document.getElementById('video'),
-        canvas: document.getElementById('canvas-capture'),
-        cameraStatus: document.getElementById('camera-status'),
-        gpsPill: document.getElementById('gps-pill'),
-        gpsText: document.getElementById('gps-text'),
+        video: $('video'),
+        canvas: $('canvas-capture'),
+        cameraStatus: $('camera-status'),
+        gpsPill: $('gps-pill'),
+        gpsText: $('gps-text'),
 
-        toast: document.getElementById('toast'),
-        toastBody: document.getElementById('toast-body'),
-        toastIcon: document.getElementById('toast-icon'),
-        toastMessage: document.getElementById('toast-message'),
+        toast: $('toast'),
+        toastIcon: $('toast-icon'),
+        toastMessage: $('toast-message'),
 
-        // Ringkasan jadwal (statistik hari ini)
-        jadwalStatTotal: document.getElementById('jadwal-stat-total'),
-        jadwalStatBadge: document.getElementById('jadwal-stat-badge'),
+        jadwalStatTotal: $('jadwal-stat-total'),
+        jadwalStatBadge: $('jadwal-stat-badge'),
 
-        // Modal izin
-        modalIzin: document.getElementById('modal-izin'),
-        btnBukaIzin: document.getElementById('btn-buka-izin'),
-        btnTutupIzin: document.getElementById('close-modal-izin'),
-        formIzin: document.getElementById('form-izin'),
-        izinKeterangan: document.getElementById('izin-keterangan'),
-        izinCounter: document.getElementById('counter-keterangan'),
-        izinError: document.getElementById('izin-error'),
-        btnKirimIzin: document.getElementById('btn-kirim-izin'),
+        modalIzin: $('modal-izin'),
+        btnBukaIzin: $('btn-buka-izin'),
+        formIzin: $('form-izin'),
+        izinTanggal: $('izin-tanggal'),
+        izinKeterangan: $('izin-keterangan'),
+        izinBukti: $('izin-bukti'),
+        izinCounter: $('counter-keterangan'),
+        izinError: $('izin-error'),
+        btnKirimIzin: $('btn-kirim-izin'),
     };
+
+    let cameraModal = null;
+    let izinModal = null;
 
     let currentPosition = null;
     let geoWatchId = null;
     let modelsReady = false;
     let modelsPromise = null;
     let statusData = null;
-    let wajahTerdaftar = null; // null = belum dicek, true/false = hasil pengecekan
+    let wajahTerdaftar = null;
     let aksiAktif = null; // 'masuk' | 'pulang' | null
     let mediaStream = null;
-    let busy = false; // guards against double-submit while a request is in flight
+    let busy = false;
 
     const DETECTOR_OPTIONS = () => new faceapi.TinyFaceDetectorOptions({
         inputSize: 416,
         scoreThreshold: 0.35,
     });
 
-    init();
+    // ================= Utilitas =================
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+    }
 
-    async function init() {
-        renderTanggal();
-        showPendingFlash();
-        loadFaceApiModels(); // background, non-blocking
-        bindIzinForm();
+    function formatJam(value) {
+        if (!value) return '—';
+        const match = String(value).match(/(\d{2}):(\d{2})/);
+        return match ? `${match[1]}:${match[2]}` : value;
+    }
 
-        await fetchWajahStatus();
-        await refreshStatus();
+    function hitungMenitJadwal(jamMasuk, jamPulang) {
+        const parse = (v) => {
+            if (!v) return null;
+            const m = String(v).match(/(\d{2}):(\d{2})/);
+            return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+        };
+        const a = parse(jamMasuk);
+        const b = parse(jamPulang);
+        if (a === null || b === null || b < a) return 0;
+        return b - a;
+    }
 
-        els.modalClose.addEventListener('click', closeModal);
-        els.modal.addEventListener('click', (e) => { if (e.target === els.modal) closeModal(); });
-        els.modalSubmit.addEventListener('click', onSubmitButtonClick);
+    function formatDurasi(menit) {
+        if (!menit || menit <= 0) return '—';
+        const h = Math.floor(menit / 60);
+        const m = menit % 60;
+        if (h && m) return `${h} jam ${m} mnt`;
+        if (h) return `${h} jam`;
+        return `${m} mnt`;
+    }
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape') return;
-            if (!els.modal.classList.contains('hidden')) closeModal();
-            if (!els.modalIzin.classList.contains('hidden')) closeModalIzin();
-        });
+    function isWindowOpen(hhmmss) {
+        if (!hhmmss) return true;
+        const now = new Date();
+        const [h, m, s] = String(hhmmss).split(':').map(Number);
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h || 0, m || 0, s || 0);
+        return now >= target;
     }
 
     function renderTanggal() {
-        const now = new Date();
-        els.tanggal.textContent = now.toLocaleDateString('id-ID', {
+        els.tanggal.textContent = new Date().toLocaleDateString('id-ID', {
             weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
         });
     }
 
-    // ================= Flash toast setelah reload =================
+    // ================= Toast (Bootstrap Toast API) =================
+    function showToast(type, message) {
+        const map = {
+            success: { bg: 'text-bg-success', icon: 'fa-circle-check' },
+            error: { bg: 'text-bg-danger', icon: 'fa-circle-exclamation' },
+            info: { bg: 'text-bg-primary', icon: 'fa-circle-info' },
+        };
+        const s = map[type] || map.info;
+        els.toast.className = `toast align-items-center border-0 ${s.bg}`;
+        els.toastIcon.className = `fa-solid ${s.icon}`;
+        els.toastMessage.textContent = message;
+        bootstrap.Toast.getOrCreateInstance(els.toast, { delay: 4000 }).show();
+    }
+
+    function queueFlash(type, message) {
+        try { sessionStorage.setItem(FLASH_KEY, JSON.stringify({ type, message })); } catch (e) { /* abaikan */ }
+    }
+
     function showPendingFlash() {
         try {
             const raw = sessionStorage.getItem(FLASH_KEY);
@@ -104,31 +141,6 @@
             const flash = JSON.parse(raw);
             showToast(flash.type, flash.message);
         } catch (e) { /* abaikan */ }
-    }
-
-    function queueFlash(type, message) {
-        try {
-            sessionStorage.setItem(FLASH_KEY, JSON.stringify({ type, message }));
-        } catch (e) { /* abaikan */ }
-    }
-
-    function showToast(type, message) {
-        const styles = {
-            success: { cls: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: 'fa-circle-check text-emerald-500' },
-            error: { cls: 'bg-red-50 border-red-200 text-red-700', icon: 'fa-circle-exclamation text-red-500' },
-            info: { cls: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: 'fa-circle-info text-emerald-500' },
-        };
-        const s = styles[type] || styles.info;
-        els.toastBody.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ' + s.cls;
-        els.toastIcon.className = 'fa-solid ' + s.icon;
-        els.toastMessage.textContent = message;
-        els.toast.classList.remove('hidden');
-        els.toast.classList.remove('show');
-        void els.toast.offsetWidth;
-        els.toast.classList.add('show');
-
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => els.toast.classList.add('hidden'), 4000);
     }
 
     // ================= Face API models =================
@@ -144,7 +156,7 @@
         ]).then(() => {
             modelsReady = true;
         }).catch((err) => {
-            modelsPromise = null; // allow retry
+            modelsPromise = null;
             console.error('Gagal memuat model face-api:', err);
             throw err;
         });
@@ -164,23 +176,51 @@
             wajahTerdaftar = !!(json.data && json.data.terdaftar);
         } catch (err) {
             console.error(err);
-            // Gagal cek -> jangan blokir tampilan; backend tetap memvalidasi saat submit absen
+            // Gagal cek -> jangan blokir; backend tetap memvalidasi saat submit
             wajahTerdaftar = true;
         }
     }
 
+    // ================= Helper render banner & aksi =================
+    function setBanner(variant, icon, title, textHtml) {
+        els.statusBanner.className = `alert alert-${variant} d-flex align-items-start gap-3 mb-3`;
+        els.statusBanner.innerHTML = `
+            <i class="fa-solid ${icon} fs-4 mt-1"></i>
+            <div>
+                <div class="fw-semibold">${title}</div>
+                <div class="small mt-1">${textHtml}</div>
+            </div>`;
+    }
+
+    function setAksiDisabled(icon, text) {
+        els.aksiArea.innerHTML = `
+            <button type="button" disabled class="btn btn-outline-secondary w-100 py-3 fw-semibold">
+                <i class="fa-solid ${icon} me-2"></i>${text}
+            </button>`;
+    }
+
+    function setAksiInfo(variant, icon, text) {
+        els.aksiArea.innerHTML = `
+            <div class="alert alert-${variant} text-center fw-semibold mb-0">
+                <i class="fa-solid ${icon} me-2"></i>${text}
+            </div>`;
+    }
+
+    function setAksiButton(label, aksi) {
+        els.aksiArea.innerHTML = `
+            <button type="button" id="btn-buka-modal" class="btn btn-success w-100 py-3 fw-semibold shadow-sm">
+                <i class="fa-solid fa-camera me-2"></i>${label}
+            </button>`;
+        $('btn-buka-modal').addEventListener('click', () => openModal(aksi));
+    }
+
     function renderWajahBelumTerdaftar() {
         aksiAktif = null;
-        els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-amber-50 border-amber-200 text-amber-800';
-        els.statusBanner.innerHTML = `
-            <i class="fa-solid fa-face-viewfinder text-lg mt-0.5"></i>
-            <div>
-                <p class="font-semibold">Wajah belum terdaftar</p>
-                <p class="text-sm mt-0.5">Data wajah Anda belum ada di sistem, sehingga absen tidak bisa dilakukan.</p>
-            </div>`;
+        setBanner('warning', 'fa-id-badge', 'Wajah belum terdaftar',
+            'Data wajah Anda belum ada di sistem, sehingga absen tidak bisa dilakukan.');
         els.aksiArea.innerHTML = `
-            <a href="${cfg.wajahHalamanUrl}" class="w-full py-3.5 px-4 rounded-xl bg-amber-500 text-white font-semibold shadow-sm hover:bg-amber-600 active:bg-amber-700 transition-all flex items-center justify-center gap-2">
-                <i class="fa-solid fa-face-viewfinder"></i> Daftarkan wajah sekarang
+            <a href="${escapeHtml(cfg.wajahHalamanUrl)}" class="btn btn-warning w-100 py-3 fw-semibold">
+                <i class="fa-solid fa-id-badge me-2"></i>Daftarkan wajah sekarang
             </a>`;
     }
 
@@ -197,44 +237,21 @@
             renderStatus(statusData);
         } catch (err) {
             console.error(err);
-            els.ringkasanLoading.innerHTML = `
-                <i class="fa-solid fa-triangle-exclamation text-red-500"></i>
-                <span class="text-xs font-medium text-red-600 text-center">Gagal memuat status absensi. <button id="btn-retry-status" class="underline font-semibold">Coba lagi</button></span>`;
-            const retry = document.getElementById('btn-retry-status');
-            if (retry) retry.addEventListener('click', () => {
-                els.ringkasanLoading.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-xl"></i><span class="text-xs font-medium">Memuat status absensi…</span>`;
+            const body = els.ringkasanLoading.querySelector('.card-body');
+            body.className = 'card-body text-center';
+            body.innerHTML = `
+                <i class="fa-solid fa-triangle-exclamation text-danger fs-3 mb-2 d-block"></i>
+                <p class="small text-danger mb-2">Gagal memuat status absensi.</p>
+                <button type="button" id="btn-retry-status" class="btn btn-sm btn-outline-danger">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Coba lagi
+                </button>`;
+            $('btn-retry-status').addEventListener('click', () => {
+                body.className = 'card-body text-center';
+                body.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin fs-3 mb-2 d-block"></i>
+                                  <span class="small fw-medium">Memuat status absensi…</span>`;
                 refreshStatus();
             });
         }
-    }
-
-    function formatJam(value) {
-        if (!value) return '—';
-        const match = String(value).match(/(\d{2}):(\d{2})/);
-        return match ? `${match[1]}:${match[2]}` : value;
-    }
-
-    // Menghitung total menit mengajar dari sebuah entri jadwal (jam_masuk - jam_pulang)
-    function hitungMenitJadwal(jamMasuk, jamPulang) {
-        const parse = (v) => {
-            if (!v) return null;
-            const m = String(v).match(/(\d{2}):(\d{2})/);
-            if (!m) return null;
-            return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-        };
-        const a = parse(jamMasuk);
-        const b = parse(jamPulang);
-        if (a === null || b === null || b < a) return 0;
-        return b - a;
-    }
-
-    function formatDurasi(menit) {
-        if (!menit || menit <= 0) return '—';
-        const h = Math.floor(menit / 60);
-        const m = menit % 60;
-        if (h && m) return `${h} jam ${m} mnt`;
-        if (h) return `${h} jam`;
-        return `${m} mnt`;
     }
 
     function renderStatus(data) {
@@ -243,277 +260,320 @@
         els.infoJamKeluar.textContent = formatJam(data.sekolah?.jam_keluar);
 
         renderStatistikJadwal(data.jadwal);
-
         renderStatusBannerDanAksi(data);
 
-        els.ringkasanLoading.classList.add('hidden');
-        els.ringkasanContent.classList.remove('hidden');
+        els.ringkasanLoading.classList.add('d-none');
+        els.ringkasanContent.classList.remove('d-none');
     }
 
-  // ================= Statistik jadwal hari ini =================
+    // ================= Statistik jadwal hari ini =================
     function renderStatistikJadwal(jadwal) {
         const list = Array.isArray(jadwal) ? jadwal : [];
         const totalSesi = list.length;
-        const totalMenit = list.reduce(
-            (sum, j) => sum + hitungMenitJadwal(j.jam_masuk, j.jam_pulang), 0
-        );
+        const totalMenit = list.reduce((sum, j) => sum + hitungMenitJadwal(j.jam_masuk, j.jam_pulang), 0);
         const totalKelas = new Set(list.map((j) => j.nama_kelas).filter(Boolean)).size;
 
-        if (els.jadwalStatBadge) {
-            els.jadwalStatBadge.textContent = totalSesi > 0 ? `${totalSesi} sesi` : 'Libur mengajar';
-            els.jadwalStatBadge.className = totalSesi > 0
-                ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
-                : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-500 border border-stone-200';
+        els.jadwalStatBadge.textContent = totalSesi > 0 ? `${totalSesi} sesi` : 'Libur mengajar';
+        els.jadwalStatBadge.className = totalSesi > 0 ? 'badge text-bg-success' : 'badge text-bg-secondary';
+
+        if (totalSesi > 0) {
+            els.jadwalStatTotal.innerHTML = `
+                <div class="row g-0 text-center border rounded-3 bg-body-tertiary mb-3">
+                    <div class="col py-3 border-end">
+                        <div class="fs-4 fw-bold">${totalSesi}</div>
+                        <div class="small text-secondary text-uppercase fw-semibold">Sesi</div>
+                    </div>
+                    <div class="col py-3 border-end">
+                        <div class="fs-4 fw-bold">${totalKelas}</div>
+                        <div class="small text-secondary text-uppercase fw-semibold">Kelas</div>
+                    </div>
+                    <div class="col py-3">
+                        <div class="fs-4 fw-bold">${formatDurasi(totalMenit)}</div>
+                        <div class="small text-secondary text-uppercase fw-semibold">Durasi</div>
+                    </div>
+                </div>`;
+        } else {
+            els.jadwalStatTotal.innerHTML = '';
         }
 
-        if (els.jadwalStatTotal) {
-            if (totalSesi > 0) {
-                els.jadwalStatTotal.innerHTML = `
-                    <div class="grid grid-cols-3 divide-x divide-emerald-100 mb-3 rounded-xl bg-emerald-50/60 border border-emerald-100 overflow-hidden">
-                        <div class="px-2 py-2 text-center">
-                            <p class="text-base font-extrabold text-emerald-800 leading-none">${totalSesi}</p>
-                            <p class="text-[9px] font-semibold text-emerald-600 uppercase tracking-wide mt-1">Sesi</p>
-                        </div>
-                        <div class="px-2 py-2 text-center">
-                            <p class="text-base font-extrabold text-emerald-800 leading-none">${totalKelas}</p>
-                            <p class="text-[9px] font-semibold text-emerald-600 uppercase tracking-wide mt-1">Kelas</p>
-                        </div>
-                        <div class="px-2 py-2 text-center">
-                            <p class="text-base font-extrabold text-emerald-800 leading-none">${formatDurasi(totalMenit)}</p>
-                            <p class="text-[9px] font-semibold text-emerald-600 uppercase tracking-wide mt-1">Durasi</p>
-                        </div>
-                    </div>`;
-            } else {
-                els.jadwalStatTotal.innerHTML = '';
-            }
-        }
-
-        if (list.length > 0) {
-            let html = '<ul class="space-y-1.5">';
+        if (totalSesi > 0) {
+            let html = '<ul class="list-group list-group-flush">';
             list.forEach((j) => {
                 const mapel = escapeHtml(j.nama_mapel || '-');
                 const kelas = escapeHtml(j.nama_kelas || '-');
-                const ruangan = j.ruangan ? ` (${escapeHtml(j.ruangan)})` : '';
-                
+                const ruangan = j.ruangan ? ` &middot; ${escapeHtml(j.ruangan)}` : '';
                 html += `
-                    <li class="flex items-center text-stone-600 text-xs py-1.5 border-b border-stone-100 last:border-0">
-                        <span class="font-semibold truncate"><i class="fa-solid fa-book-open text-emerald-500 mr-1.5"></i>${mapel} (${kelas}${ruangan})</span>
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                        <span class="small fw-semibold">
+                            <i class="fa-solid fa-book-open text-success me-2"></i>${mapel}
+                            <span class="text-secondary fw-normal">(${kelas}${ruangan})</span>
+                        </span>
+                        <span class="badge text-bg-light border">
+                            ${formatJam(j.jam_masuk)} – ${formatJam(j.jam_pulang)}
+                        </span>
                     </li>`;
             });
             html += '</ul>';
             els.infoJadwal.innerHTML = html;
         } else {
-            els.infoJadwal.innerHTML = '<p class="text-xs text-stone-400 italic py-1">Tidak ada jadwal mengajar hari ini.</p>';
+            els.infoJadwal.innerHTML = '<p class="small text-secondary fst-italic mb-0">Tidak ada jadwal mengajar hari ini.</p>';
         }
     }
 
-    function escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+    // ================= Banner & aksi =================
+ 
+// ================= Banner & aksi =================
+function renderStatusBannerDanAksi(data) {
+
+    // 1. Tidak ada jadwal
+    if (!data.ada_jadwal_mengajar) {
+        aksiAktif = null;
+
+        setBanner(
+            'secondary',
+            'fa-calendar-xmark',
+            'Tidak ada jadwal mengajar',
+            `Anda tidak memiliki jadwal mengajar pada <strong>${escapeHtml(data.hari || 'hari ini')}</strong>, sehingga tidak perlu absen.`
+        );
+
+        els.aksiArea.innerHTML = '';
+        return;
     }
 
-    function renderStatusBannerDanAksi(data) {
-        // Tidak ada jadwal mengajar hari ini
-        if (!data.ada_jadwal_mengajar) {
-            aksiAktif = null;
-            els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-stone-50 border-stone-200 text-stone-500';
-            els.statusBanner.innerHTML = `
-                <i class="fa-solid fa-calendar-xmark text-lg mt-0.5"></i>
-                <div>
-                    <p class="font-semibold text-stone-600">Tidak ada jadwal mengajar</p>
-                    <p class="text-sm mt-0.5">Anda tidak memiliki jadwal mengajar pada <strong>${escapeHtml(data.hari || 'hari ini')}</strong>, sehingga tidak perlu absen.</p>
-                </div>`;
-            els.aksiArea.innerHTML = '';
+    // 2. Periksa apakah pengajuan sebelumnya ditolak
+    const pengajuanDitolak =
+        data.pengajuan_ditolak === true ||
+        (
+            data.sudah_ajukan_izin &&
+            data.status_pengajuan === 'ditolak'
+        );
+
+    // 3. Pengajuan masih pending atau sudah disetujui
+    if (data.sudah_ajukan_izin && !pengajuanDitolak) {
+
+        aksiAktif = null;
+
+        const label = {
+            izin: 'Izin',
+            sakit: 'Sakit',
+            cuti: 'Cuti',
+            tugas_luar: 'Tugas luar'
+        }[data.absensi?.status] || 'Ketidakhadiran';
+
+        const p = data.status_pengajuan;
+
+        const badge = p === 'disetujui'
+            ? {
+                v: 'success',
+                icon: 'fa-circle-check',
+                text: 'Disetujui'
+            }
+            : {
+                v: 'warning',
+                icon: 'fa-hourglass-half',
+                text: 'Menunggu persetujuan'
+            };
+
+        setBanner(
+            badge.v,
+            badge.icon,
+            `${label} — ${badge.text}`,
+            p === 'disetujui'
+                ? 'Pengajuan Anda telah disetujui admin. Anda tidak perlu melakukan absensi Face ID.'
+                : 'Pengajuan Anda sedang menunggu persetujuan admin. Absensi Face ID sementara dinonaktifkan.'
+        );
+
+        setAksiInfo(
+            'light border',
+            'fa-lock',
+            p === 'disetujui'
+                ? 'Izin disetujui. Absensi tidak diperlukan.'
+                : 'Menunggu persetujuan admin.'
+        );
+
+        return;
+    }
+
+    // 4. Pengajuan ditolak
+    // Tidak menghentikan proses rendering karena guru harus bisa absen kembali.
+
+    // 5. Sudah lengkap
+    if (data.sudah_absen_masuk && data.sudah_absen_pulang) {
+
+        aksiAktif = null;
+
+        setBanner(
+            'success',
+            'fa-circle-check',
+            'Absensi hari ini sudah lengkap',
+            `Masuk pukul <strong>${formatJam(data.absensi?.jam_masuk)}</strong> &middot; Pulang pukul <strong>${formatJam(data.absensi?.jam_pulang)}</strong>. Sampai jumpa besok!`
+        );
+
+        setAksiInfo(
+            'success',
+            'fa-circle-check',
+            'Anda sudah absen hari ini'
+        );
+
+        return;
+    }
+
+    // 6. Belum absen masuk
+    if (!data.sudah_absen_masuk) {
+
+        if (!wajahTerdaftar) {
+            renderWajahBelumTerdaftar();
             return;
         }
 
-        // Sudah mengajukan izin/sakit/cuti/tugas luar untuk hari ini
-        if (data.sudah_ajukan_izin) {
+        const bukaMasuk = data.time_windows?.buka_absen_masuk;
+
+        if (!isWindowOpen(bukaMasuk)) {
+
             aksiAktif = null;
-            const label = { izin: 'Izin', sakit: 'Sakit', cuti: 'Cuti', tugas_luar: 'Tugas luar' }[data.absensi?.status] || 'Ketidakhadiran';
-            const persetujuan = data.status_pengajuan;
-            const badge = persetujuan === 'disetujui'
-                ? { cls: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: 'fa-circle-check', text: 'Disetujui' }
-                : persetujuan === 'ditolak'
-                    ? { cls: 'bg-red-50 border-red-200 text-red-700', icon: 'fa-circle-xmark', text: 'Ditolak' }
-                    : { cls: 'bg-amber-50 border-amber-200 text-amber-800', icon: 'fa-hourglass-half', text: 'Menunggu persetujuan' };
 
-            els.statusBanner.className = `rounded-2xl p-4 border flex items-start gap-3 ${badge.cls}`;
-            els.statusBanner.innerHTML = `
-                <i class="fa-solid ${badge.icon} text-lg mt-0.5"></i>
-                <div>
-                    <p class="font-semibold">${label} — ${badge.text}</p>
-                    <p class="text-sm mt-0.5">${persetujuan === 'ditolak' ? 'Pengajuan Anda ditolak. Anda dapat mengajukan kembali.' : 'Pengajuan ketidakhadiran untuk hari ini sudah tercatat.'}</p>
-                </div>`;
-            els.aksiArea.innerHTML = persetujuan === 'ditolak' ? '' : `
-                <div class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 text-stone-500 border border-stone-200 text-sm font-semibold w-full justify-center">
-                    <i class="fa-solid fa-lock"></i> Absen tidak diperlukan hari ini
-                </div>`;
-            return;
-        }
-
-        // Sudah absen masuk & pulang -> lengkap
-        if (data.sudah_absen_masuk && data.sudah_absen_pulang) {
-            aksiAktif = null;
-            const jamMasuk = formatJam(data.absensi?.jam_masuk);
-            const jamPulang = formatJam(data.absensi?.jam_pulang);
-            els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-700';
-            els.statusBanner.innerHTML = `
-                <i class="fa-solid fa-circle-check text-lg mt-0.5"></i>
-                <div>
-                    <p class="font-semibold">Absensi hari ini sudah lengkap</p>
-                    <p class="text-sm mt-0.5">Masuk pukul <strong>${jamMasuk}</strong> &middot; Pulang pukul <strong>${jamPulang}</strong>. Sampai jumpa besok!</p>
-                </div>`;
-            els.aksiArea.innerHTML = `
-                <div class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-300 text-sm font-semibold w-full justify-center">
-                    <i class="fa-solid fa-badge-check"></i> Anda sudah absen hari ini
-                </div>`;
-            return;
-        }
-
-        // Belum absen masuk
-        if (!data.sudah_absen_masuk) {
-            if (!wajahTerdaftar) { renderWajahBelumTerdaftar(); return; }
-
-            const bukaMasuk = data.time_windows?.buka_absen_masuk;
-            if (!isWindowOpen(bukaMasuk)) {
-                aksiAktif = null;
-                els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-amber-50 border-amber-200 text-amber-800';
-                els.statusBanner.innerHTML = `
-                    <i class="fa-solid fa-hourglass-half text-lg mt-0.5"></i>
-                    <div>
-                        <p class="font-semibold">Absen masuk belum dibuka</p>
-                        <p class="text-sm mt-0.5">Absen masuk akan dibuka pukul <strong>${formatJam(bukaMasuk)}</strong>.</p>
-                    </div>`;
-                els.aksiArea.innerHTML = `
-                    <button disabled class="w-full py-3.5 px-4 rounded-xl bg-stone-200 text-stone-400 font-semibold text-center flex items-center justify-center gap-2 cursor-not-allowed">
-                        <i class="fa-solid fa-lock"></i> Menunggu jam absen masuk
-                    </button>`;
-                return;
+            if (pengajuanDitolak) {
+                setBanner(
+                    'danger',
+                    'fa-circle-xmark',
+                    'Pengajuan izin ditolak',
+                    'Pengajuan Anda ditolak oleh admin. Anda dapat melakukan absensi Face ID setelah jam absensi dibuka.'
+                );
+            } else {
+                setBanner(
+                    'warning',
+                    'fa-hourglass-half',
+                    'Absen masuk belum dibuka',
+                    `Absen masuk akan dibuka pukul <strong>${formatJam(bukaMasuk)}</strong>.`
+                );
             }
 
-            aksiAktif = 'masuk';
-            els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-800';
-            els.statusBanner.innerHTML = `
-                <i class="fa-solid fa-right-to-bracket text-lg mt-0.5"></i>
-                <div>
-                    <p class="font-semibold">Anda belum absen masuk</p>
-                    <p class="text-sm mt-0.5">Tekan tombol di bawah untuk membuka kamera dan merekam absen masuk.</p>
-                </div>`;
-            els.aksiArea.innerHTML = `
-                <button id="btn-buka-modal" class="w-full py-3.5 px-4 rounded-xl bg-emerald-700 text-white font-semibold shadow-sm hover:bg-emerald-800 active:bg-emerald-900 transition-all flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-camera"></i> Absen masuk
-                </button>`;
-            bindBukaModal('masuk');
+            setAksiDisabled(
+                'fa-lock',
+                'Menunggu jam absen masuk'
+            );
+
             return;
         }
 
-        // Sudah absen masuk, belum absen pulang
-        if (!wajahTerdaftar) { renderWajahBelumTerdaftar(); return; }
+        aksiAktif = 'masuk';
 
-        const bukaPulang = data.time_windows?.buka_absen_pulang;
-        const jamMasuk = formatJam(data.absensi?.jam_masuk);
-        const statusMasuk = data.absensi?.status === 'terlambat' ? 'Terlambat' : 'Hadir';
-        const statusColor = data.absensi?.status === 'terlambat' ? 'text-amber-700' : 'text-emerald-700';
-
-        if (!isWindowOpen(bukaPulang)) {
-            aksiAktif = null;
-            els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-stone-50 border-stone-200 text-stone-600';
-            els.statusBanner.innerHTML = `
-                <i class="fa-solid fa-circle-check text-lg mt-0.5 ${statusColor}"></i>
-                <div>
-                    <p class="font-semibold ${statusColor}">Absen masuk tercatat (${statusMasuk})</p>
-                    <p class="text-sm mt-0.5">Pukul <strong>${jamMasuk}</strong>. Absen pulang dibuka pukul <strong>${formatJam(bukaPulang)}</strong>.</p>
-                </div>`;
-            els.aksiArea.innerHTML = `
-                <button disabled class="w-full py-3.5 px-4 rounded-xl bg-stone-200 text-stone-400 font-semibold text-center flex items-center justify-center gap-2 cursor-not-allowed">
-                    <i class="fa-solid fa-lock"></i> Menunggu jam absen pulang
-                </button>`;
-            return;
+        if (pengajuanDitolak) {
+            setBanner(
+                'danger',
+                'fa-circle-xmark',
+                'Pengajuan izin ditolak',
+                'Pengajuan Anda ditolak oleh admin. Silakan lakukan absensi Face ID atau ajukan izin kembali.'
+            );
+        } else {
+            setBanner(
+                'success',
+                'fa-right-to-bracket',
+                'Anda belum absen masuk',
+                'Tekan tombol di bawah untuk membuka kamera dan merekam absen masuk.'
+            );
         }
 
-        aksiAktif = 'pulang';
-        els.statusBanner.className = 'rounded-2xl p-4 border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-800';
-        els.statusBanner.innerHTML = `
-            <i class="fa-solid fa-right-from-bracket text-lg mt-0.5"></i>
-            <div>
-                <p class="font-semibold">Anda belum absen pulang</p>
-                <p class="text-sm mt-0.5">Absen masuk tercatat pukul <strong>${jamMasuk}</strong> (${statusMasuk}). Tekan tombol di bawah untuk absen pulang.</p>
-            </div>`;
-        els.aksiArea.innerHTML = `
-            <button id="btn-buka-modal" class="w-full py-3.5 px-4 rounded-xl bg-emerald-700 text-white font-semibold shadow-sm hover:bg-emerald-800 active:bg-emerald-900 transition-all flex items-center justify-center gap-2">
-                <i class="fa-solid fa-camera"></i> Absen pulang
-            </button>`;
-        bindBukaModal('pulang');
+        // TOMBOL FACE ID MUNCUL KEMBALI
+        setAksiButton('Absen masuk', 'masuk');
+
+        return;
     }
 
-    function isWindowOpen(hhmmss) {
-        if (!hhmmss) return true;
-        const now = new Date();
-        const [h, m, s] = String(hhmmss).split(':').map(Number);
-        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h || 0, m || 0, s || 0);
-        return now >= target;
+    // 7. Sudah absen masuk, belum pulang
+    if (!wajahTerdaftar) {
+        renderWajahBelumTerdaftar();
+        return;
     }
 
-    function bindBukaModal(aksi) {
-        const btn = document.getElementById('btn-buka-modal');
-        if (btn) btn.addEventListener('click', () => openModal(aksi));
+    const bukaPulang = data.time_windows?.buka_absen_pulang;
+
+    const jamMasuk = formatJam(data.absensi?.jam_masuk);
+
+    const terlambat = data.absensi?.status === 'terlambat';
+
+    const statusMasuk = terlambat
+        ? 'Terlambat'
+        : 'Hadir';
+
+    if (!isWindowOpen(bukaPulang)) {
+
+        aksiAktif = null;
+
+        setBanner(
+            terlambat ? 'warning' : 'success',
+            'fa-circle-check',
+            `Absen masuk tercatat (${statusMasuk})`,
+            `Pukul <strong>${jamMasuk}</strong>. Absen pulang dibuka pukul <strong>${formatJam(bukaPulang)}</strong>.`
+        );
+
+        setAksiDisabled(
+            'fa-lock',
+            'Menunggu jam absen pulang'
+        );
+
+        return;
     }
 
-    // ================= Reusable submit-button state controller =================
+    aksiAktif = 'pulang';
+
+    setBanner(
+        'success',
+        'fa-right-from-bracket',
+        'Anda belum absen pulang',
+        `Absen masuk tercatat pukul <strong>${jamMasuk}</strong> (${statusMasuk}). Tekan tombol di bawah untuk absen pulang.`
+    );
+
+    setAksiButton('Absen pulang', 'pulang');
+}
+
+
+    // ================= Tombol kirim: state controller =================
     const SubmitButtonController = {
-        el: null,
+        el: els.modalSubmit,
         states: {
-            idle: { label: 'Kirim absen', icon: 'fa-paper-plane', disabled: false, cls: 'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white' },
-            detecting: { label: 'Mendeteksi wajah…', icon: 'fa-circle-notch fa-spin', disabled: true, cls: 'bg-emerald-400 text-white cursor-wait' },
-            submitting: { label: 'Mengirim ke server…', icon: 'fa-circle-notch fa-spin', disabled: true, cls: 'bg-emerald-400 text-white cursor-wait' },
-            error: { label: 'Coba kirim lagi', icon: 'fa-rotate-right', disabled: false, cls: 'bg-red-500 hover:bg-red-600 active:bg-red-700 text-white' },
-            success: { label: 'Berhasil dikirim', icon: 'fa-check', disabled: true, cls: 'bg-emerald-500 text-white' },
+            idle: { label: 'Kirim absen', icon: 'fa-paper-plane', disabled: false, cls: 'btn-success' },
+            detecting: { label: 'Mendeteksi wajah…', icon: 'fa-circle-notch fa-spin', disabled: true, cls: 'btn-success' },
+            submitting: { label: 'Mengirim ke server…', icon: 'fa-circle-notch fa-spin', disabled: true, cls: 'btn-success' },
+            error: { label: 'Coba kirim lagi', icon: 'fa-rotate-right', disabled: false, cls: 'btn-danger' },
+            success: { label: 'Berhasil dikirim', icon: 'fa-check', disabled: true, cls: 'btn-success' },
         },
-        init(el) { this.el = el; },
         setState(name, labelOverride) {
             const s = this.states[name];
             if (!s || !this.el) return;
             this.el.disabled = s.disabled;
-            this.el.className = 'w-full py-3.5 px-4 rounded-xl font-semibold shadow-sm transition-all flex items-center justify-center gap-2 ' + s.cls;
-            this.el.innerHTML = `<i class="fa-solid ${s.icon}"></i> ${labelOverride || s.label}`;
+            this.el.className = `btn w-100 py-3 fw-bold shadow-sm ${s.cls}`;
+            this.el.innerHTML = `<i class="fa-solid ${s.icon} me-2"></i>${labelOverride || s.label}`;
         },
     };
-    SubmitButtonController.init(els.modalSubmit);
 
     // ================= Modal kamera =================
     function openModal(aksi) {
         aksiAktif = aksi;
-        els.modalTitle.innerHTML = aksi === 'masuk'
-            ? '<i class="fa-solid fa-camera text-emerald-600"></i> Absen masuk'
-            : '<i class="fa-solid fa-camera text-emerald-600"></i> Absen pulang';
-
+        els.modalTitle.innerHTML = `<i class="fa-solid fa-camera me-2"></i>${aksi === 'masuk' ? 'Absen masuk' : 'Absen pulang'}`;
         resetModalView();
-        els.modal.classList.remove('hidden');
-        els.modal.classList.add('flex', 'show');
-        document.body.classList.add('modal-open');
-
-        startCamera();
-        startGeolocation();
-        loadFaceApiModels();
+        cameraModal.show(); // kamera & GPS dimulai di event shown.bs.modal
     }
 
     function resetModalView() {
-        els.modalCameraView.classList.remove('hidden');
-        els.modalSuccessView.classList.add('hidden');
-        els.modalError.classList.add('hidden');
+        els.modalCameraView.classList.remove('d-none');
+        els.modalSuccessView.classList.add('d-none');
+        els.modalError.classList.add('d-none');
         els.modalError.textContent = '';
         busy = false;
         SubmitButtonController.setState('idle');
     }
 
-    function closeModal() {
-        els.modal.classList.add('hidden');
-        els.modal.classList.remove('flex', 'show');
-        document.body.classList.remove('modal-open');
-        stopCamera();
-        stopGeolocation();
+    function showModalError(message) {
+        els.modalError.textContent = message;
+        els.modalError.classList.remove('d-none');
+    }
+
+    function updateCameraStatus(text, spinning) {
+        const icon = spinning
+            ? '<i class="fa-solid fa-circle-notch fa-spin text-success me-1"></i>'
+            : '<i class="fa-solid fa-face-smile text-success me-1"></i>';
+        els.cameraStatus.innerHTML = `<span class="badge text-bg-dark rounded-pill">${icon}${escapeHtml(text)}</span>`;
     }
 
     async function startCamera() {
@@ -524,11 +584,11 @@
                 audio: false,
             });
             els.video.srcObject = mediaStream;
-            updateCameraStatus('Kamera aktif. Posisikan wajah lalu tekan "Kirim Absen".', false);
+            updateCameraStatus('Kamera aktif. Posisikan wajah lalu tekan "Kirim absen".', false);
         } catch (err) {
             console.error(err);
-            updateCameraStatus('Kamera tidak dapat diakses. Izinkan akses kamera lalu coba lagi.', false);
-            showModalError('Akses kamera ditolak atau tidak tersedia.');
+            updateCameraStatus('Kamera tidak dapat diakses.', false);
+            showModalError('Akses kamera ditolak atau tidak tersedia. Izinkan akses kamera lalu coba lagi.');
         }
     }
 
@@ -540,10 +600,10 @@
         els.video.srcObject = null;
     }
 
-    function updateCameraStatus(text, spinning) {
-        els.cameraStatus.innerHTML = spinning
-            ? `<i class="fa-solid fa-circle-notch animate-spin text-emerald-400"></i> ${text}`
-            : `<i class="fa-solid fa-face-smile text-emerald-400"></i> ${text}`;
+    function setGpsState(state, text) {
+        const variant = state === 'ok' ? 'success' : state === 'bad' ? 'danger' : 'warning';
+        els.gpsPill.className = `badge text-bg-${variant} p-2 rounded-pill`;
+        els.gpsText.textContent = text;
     }
 
     function startGeolocation() {
@@ -565,35 +625,22 @@
         currentPosition = null;
     }
 
-    function setGpsState(state, text) {
-        els.gpsPill.classList.remove('bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-700', 'bg-red-50', 'border-red-200', 'text-red-700');
-        if (state === 'ok') els.gpsPill.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
-        else if (state === 'bad') els.gpsPill.classList.add('bg-red-50', 'border-red-200', 'text-red-700');
-        else els.gpsPill.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
-        els.gpsText.textContent = text;
-    }
-
-    function showModalError(message) {
-        els.modalError.textContent = message;
-        els.modalError.classList.remove('hidden');
-    }
-
-    // ================= Klik tombol -> deteksi wajah -> kirim ke server =================
+    // ================= Klik tombol -> deteksi wajah -> kirim =================
     function onSubmitButtonClick(event) {
         event.preventDefault();
-        if (busy) return; // proses sedang berjalan, cegah klik dobel
+        if (busy) return;
         handleSubmit();
     }
 
     async function handleSubmit() {
         busy = true;
-        els.modalError.classList.add('hidden');
+        els.modalError.classList.add('d-none');
 
         try {
             if (!modelsReady) {
                 SubmitButtonController.setState('detecting', 'Memuat model…');
                 updateCameraStatus('Memuat model pengenalan wajah…', true);
-                await loadFaceApiModels();
+                try { await loadFaceApiModels(); } catch (e) { /* ditangani di bawah */ }
                 if (!modelsReady) {
                     showModalError('Model pengenalan wajah belum siap. Coba lagi sebentar.');
                     SubmitButtonController.setState('error');
@@ -622,8 +669,7 @@
                 return;
             }
 
-            const skor = detection.detection.score;
-            updateCameraStatus(`Wajah terdeteksi (keyakinan ${(skor * 100).toFixed(0)}%)…`, true);
+            updateCameraStatus(`Wajah terdeteksi (keyakinan ${(detection.detection.score * 100).toFixed(0)}%)…`, true);
 
             if (!currentPosition) {
                 showModalError('Lokasi GPS belum ditemukan. Tunggu sebentar lalu tekan tombol lagi.');
@@ -684,16 +730,13 @@
         const canvas = els.canvas;
         canvas.width = video.videoWidth || 320;
         canvas.height = video.videoHeight || 320;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL('image/jpeg', 0.85);
     }
 
     function showSuccessAndReload(title, message) {
-        els.modalCameraView.classList.add('hidden');
-        els.modalSuccessView.classList.remove('hidden');
+        els.modalCameraView.classList.add('d-none');
+        els.modalSuccessView.classList.remove('d-none');
         els.modalSuccessText.textContent = title;
 
         stopCamera();
@@ -704,93 +747,134 @@
     }
 
     // ================= Modal & form pengajuan izin =================
+    const IZIN_BTN_DEFAULT = '<i class="fa-solid fa-paper-plane me-2"></i> Kirim Pengajuan';
+
+    function showIzinError(messages) {
+        const list = Array.isArray(messages) ? messages : [messages];
+        els.izinError.innerHTML = list.length === 1
+            ? escapeHtml(list[0])
+            : `<ul class="mb-0 ps-3">${list.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
+        els.izinError.classList.remove('d-none');
+    }
+
+    function clearIzinError() {
+        els.izinError.classList.add('d-none');
+        els.izinError.innerHTML = '';
+    }
+
+    function resetIzinButton() {
+        els.btnKirimIzin.disabled = false;
+        els.btnKirimIzin.className = 'btn btn-warning fw-bold px-4';
+        els.btnKirimIzin.innerHTML = IZIN_BTN_DEFAULT;
+    }
+
+    function resetIzinForm() {
+        els.formIzin.reset();
+        els.izinCounter.textContent = '0';
+        clearIzinError();
+        resetIzinButton();
+    }
+
+    function validateIzin() {
+        const errors = [];
+        if (!els.izinTanggal.value) errors.push('Tanggal wajib diisi.');
+        else if (els.izinTanggal.min && els.izinTanggal.value < els.izinTanggal.min) errors.push('Tanggal terlalu lampau (maksimal 7 hari ke belakang).');
+        else if (els.izinTanggal.max && els.izinTanggal.value > els.izinTanggal.max) errors.push('Tanggal terlalu jauh (maksimal 30 hari ke depan).');
+
+        if (!els.izinKeterangan.value.trim()) errors.push('Keterangan wajib diisi.');
+
+        const file = els.izinBukti.files[0];
+        if (file) {
+            if (file.size > 2 * 1024 * 1024) errors.push('Ukuran lampiran maksimal 2MB.');
+            if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) errors.push('Format lampiran harus JPG, PNG, atau PDF.');
+        }
+        return errors;
+    }
+
     function bindIzinForm() {
-        if (els.izinKeterangan && els.izinCounter) {
-            els.izinKeterangan.addEventListener('input', function () {
-                els.izinCounter.textContent = this.value.length;
-            });
-        }
+        els.izinKeterangan.addEventListener('input', () => {
+            els.izinCounter.textContent = els.izinKeterangan.value.length;
+        });
 
-        if (els.btnBukaIzin) {
-            els.btnBukaIzin.addEventListener('click', () => {
-                els.modalIzin.classList.remove('hidden');
-                els.modalIzin.classList.add('flex');
-                document.body.classList.add('modal-open');
-                if (els.izinError) {
-                    els.izinError.classList.add('hidden');
-                    els.izinError.innerHTML = '';
-                }
-            });
-        }
+        els.btnBukaIzin.addEventListener('click', () => {
+            resetIzinForm();
+            izinModal.show();
+        });
 
-        if (els.btnTutupIzin) els.btnTutupIzin.addEventListener('click', closeModalIzin);
-        if (els.modalIzin) {
-            els.modalIzin.addEventListener('click', (e) => { if (e.target === els.modalIzin) closeModalIzin(); });
-        }
+        // Bersihkan form setiap modal selesai ditutup
+        els.modalIzin.addEventListener('hidden.bs.modal', resetIzinForm);
 
-        if (els.formIzin) {
-            els.formIzin.addEventListener('submit', async function (e) {
-                e.preventDefault();
+        els.formIzin.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearIzinError();
 
-                if (els.izinError) {
-                    els.izinError.classList.add('hidden');
-                    els.izinError.innerHTML = '';
-                }
+            const errors = validateIzin();
+            if (errors.length) { showIzinError(errors); return; }
 
-                if (els.btnKirimIzin) {
-                    els.btnKirimIzin.disabled = true;
-                    els.btnKirimIzin.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Mengirim…';
-                }
+            els.btnKirimIzin.disabled = true;
+            els.btnKirimIzin.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin me-2"></i> Mengirim…';
 
-                try {
-                    const formData = new FormData(els.formIzin);
+            try {
+                const res = await fetch(cfg.ajukanIzinUrl, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrfToken },
+                    body: new FormData(els.formIzin),
+                    credentials: 'same-origin',
+                });
 
-                    const res = await fetch(cfg.ajukanIzinUrl, {
-                        method: 'POST',
-                        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrfToken },
-                        body: formData,
-                        credentials: 'same-origin',
-                    });
+                let result = {};
+                try { result = await res.json(); } catch (_) { /* respons bukan JSON */ }
 
-                    const result = await res.json();
-
-                    if (!res.ok) {
-                        if (res.status === 422 && result.errors) {
-                            throw new Error(Object.values(result.errors).flat().join('<br>'));
-                        }
-                        throw new Error(result.message || 'Gagal mengirim pengajuan.');
+                if (!res.ok) {
+                    if (res.status === 422 && result.errors) {
+                        showIzinError(Object.values(result.errors).flat());
+                    } else {
+                        showIzinError(result.message || 'Gagal mengirim pengajuan.');
                     }
-
-                    if (els.btnKirimIzin) {
-                        els.btnKirimIzin.innerHTML = '<i class="fa-solid fa-check"></i> Berhasil dikirim';
-                        els.btnKirimIzin.className = 'w-full py-3.5 px-4 rounded-xl font-bold shadow-sm transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white text-sm';
-                    }
-
-                    queueFlash('success', result.message || 'Pengajuan berhasil dikirim.');
-
-                    setTimeout(() => {
-                        closeModalIzin();
-                        window.location.reload();
-                    }, 1000);
-                } catch (err) {
-                    console.error('Izin error:', err);
-                    if (els.izinError) {
-                        els.izinError.innerHTML = err.message || 'Terjadi kesalahan sistem.';
-                        els.izinError.classList.remove('hidden');
-                    }
-                    if (els.btnKirimIzin) {
-                        els.btnKirimIzin.disabled = false;
-                        els.btnKirimIzin.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim pengajuan';
-                    }
+                    resetIzinButton();
+                    return;
                 }
-            });
-        }
+
+                els.btnKirimIzin.className = 'btn btn-success fw-bold px-4';
+                els.btnKirimIzin.innerHTML = '<i class="fa-solid fa-check me-2"></i> Berhasil dikirim';
+                queueFlash('success', result.message || 'Pengajuan berhasil dikirim.');
+
+                setTimeout(() => window.location.reload(), 900);
+            } catch (err) {
+                console.error('Izin error:', err);
+                showIzinError('Terjadi kesalahan jaringan. Coba lagi.');
+                resetIzinButton();
+            }
+        });
     }
 
-    function closeModalIzin() {
-        if (!els.modalIzin) return;
-        els.modalIzin.classList.add('hidden');
-        els.modalIzin.classList.remove('flex');
-        document.body.classList.remove('modal-open');
+    // ================= Init =================
+    async function init() {
+        cameraModal = new bootstrap.Modal(els.modal, { backdrop: 'static' });
+        izinModal = new bootstrap.Modal(els.modalIzin, { backdrop: 'static' });
+
+        // Kamera & GPS mengikuti siklus modal Bootstrap
+        els.modal.addEventListener('shown.bs.modal', () => {
+            startCamera();
+            startGeolocation();
+            loadFaceApiModels().catch(() => { /* ditangani saat submit */ });
+        });
+        els.modal.addEventListener('hide.bs.modal', (e) => { if (busy) e.preventDefault(); });
+        els.modal.addEventListener('hidden.bs.modal', () => {
+            stopCamera();
+            stopGeolocation();
+        });
+        els.modalSubmit.addEventListener('click', onSubmitButtonClick);
+
+        renderTanggal();
+        showPendingFlash();
+        loadFaceApiModels().catch(() => { /* retry saat dibutuhkan */ });
+        bindIzinForm();
+
+        await fetchWajahStatus();
+        await refreshStatus();
     }
+
+    // 'load' memastikan bootstrap.bundle & face-api dari layout sudah siap
+    window.addEventListener('load', init);
 })();

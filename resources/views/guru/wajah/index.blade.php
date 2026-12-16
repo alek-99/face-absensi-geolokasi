@@ -1,119 +1,300 @@
+
 @extends('layouts.guru')
 
-@section('title', 'Face-ID')
+@section('title', 'Registrasi Face-ID')
 @section('page_title', 'Registrasi Face-ID')
 
 @section('content')
-<div class="max-w-md mx-auto px-2 py-4 space-y-5 animate-fade-in">
 
-    {{-- Tombol Kembali --}}
-    <div class="flex items-center px-1">
-        <a href="{{ route('guru.absensi.index') }}"
-            class="inline-flex items-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors group">
-            <i class="fa-solid fa-arrow-left mr-1.5 group-hover:-translate-x-0.5 transition-transform"></i>
-            Menu Utama
-        </a>
-    </div>
+<div class="container-fluid py-3">
 
-    {{-- Main Status Card Container --}}
-    <div class="bg-white dark:bg-[#161615] p-6 rounded-2xl border border-[#e3e3e0] dark:border-[#3E3E3A] shadow-sm relative overflow-hidden">
-        
-        {{-- Loader Utama saat Sinkronisasi --}}
-        <div id="main-loading" class="py-10 flex flex-col items-center justify-center space-y-3">
-            <div class="relative w-10 h-10">
-                <div class="absolute inset-0 rounded-full border-4 border-slate-100 dark:border-zinc-800"></div>
-                <div class="absolute inset-0 rounded-full border-4 border-t-indigo-600 dark:border-t-indigo-400 animate-spin"></div>
-            </div>
-            <p class="text-xs font-medium text-[#706f6c] dark:text-[#A1A09A] tracking-wide animate-pulse">
-                Menyinkronkan status biometrik...
-            </p>
-        </div>
-
-        {{-- Konten Utama (Diisi via JavaScript) --}}
-        <div id="main-content" class="hidden text-center space-y-6 py-2 animate-fade-in">
-            <div class="flex justify-center">
-                <div id="status-icon-box" class="p-4 rounded-2xl border transition-all duration-300">
-                    {{-- Ikon dimuat dinamis --}}
-                </div>
-            </div>
-
-            <div class="space-y-1.5">
-                <h2 id="status-title" class="text-lg font-bold text-[#1b1b18] dark:text-[#EDEDEC]">
-                    Memuat...
-                </h2>
-                <p id="status-desc" class="text-xs text-[#706f6c] dark:text-[#A1A09A] leading-relaxed px-4">
-                    Menghubungkan ke server...
-                </p>
-            </div>
-
-            <div class="border-t border-gray-100 dark:border-zinc-900 pt-2"></div>
-
-            <div id="action-area" class="px-2">
-                {{-- Tombol aksi dimuat dinamis --}}
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- MODAL KAMERA (Posisi Tengah Responsif & Aman dari Bottom Nav) --}}
-<div id="camera-modal" class="hidden fixed inset-0 bg-black/60 z-50 items-center justify-center p-4 sm:p-6 backdrop-blur-xs transition-all duration-300">
-    <div class="bg-white dark:bg-[#161615] w-full sm:max-w-md rounded-2xl overflow-hidden shadow-2xl border border-[#e3e3e0] dark:border-[#3E3E3A] flex flex-col max-h-[85vh] my-auto">
-        
-        {{-- Header Modal --}}
-        <div class="px-5 py-4 border-b border-[#e3e3e0] dark:border-[#3E3E3A] flex justify-between items-center bg-gray-50 dark:bg-zinc-900/40 shrink-0">
-            <div class="flex items-center gap-2">
-                <div class="w-2 h-2 bg-indigo-600 dark:bg-indigo-400 rounded-full animate-ping"></div>
-                <h3 class="font-bold text-gray-800 dark:text-[#EDEDEC] text-sm">Pindai Wajah Anda</h3>
-            </div>
-            <button id="btn-close-modal" class="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 p-1.5 rounded-full transition text-xl leading-none cursor-pointer">&times;</button>
-        </div>
-
-        {{-- Area Kamera (Scrollable jika layar pendek) --}}
-        <div class="p-4 sm:p-5 flex-1 overflow-y-auto space-y-3 sm:space-y-4">
-            <div class="relative w-full aspect-[4/3] bg-black rounded-2xl overflow-hidden border border-[#e3e3e0] dark:border-[#3E3E3A] shadow-inner">
-                
-                {{-- Bingkai Pembantu Posisi Wajah --}}
-                <div class="absolute inset-6 sm:inset-8 border-2 border-dashed border-indigo-500/30 rounded-2xl pointer-events-none z-20">
-                    <div class="absolute top-0 left-0 w-4 h-4 sm:w-5 sm:h-5 border-t-4 border-l-4 border-indigo-600 dark:border-indigo-400 rounded-tl-md"></div>
-                    <div class="absolute top-0 right-0 w-4 h-4 sm:w-5 sm:h-5 border-t-4 border-r-4 border-indigo-600 dark:border-indigo-400 rounded-tr-md"></div>
-                    <div class="absolute bottom-0 left-0 w-4 h-4 sm:w-5 sm:h-5 border-b-4 border-l-4 border-indigo-600 dark:border-indigo-400 rounded-bl-md"></div>
-                    <div class="absolute bottom-0 right-0 w-4 h-4 sm:w-5 sm:h-5 border-b-4 border-r-4 border-indigo-600 dark:border-indigo-400 rounded-br-md"></div>
+    {{-- HEADER --}}
+    <div class="row align-items-center mb-4">
+        <div class="col-12 col-md-8">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-primary-subtle text-primary p-3 rounded">
+                    <i class="fa-solid fa-face-smile fs-3"></i>
                 </div>
 
-                {{-- Loader Internal Kamera --}}
-                <div id="camera-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-50 dark:bg-zinc-950 text-center z-30 p-5">
-                    <div class="w-8 h-8 border-4 border-indigo-500/10 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin mb-3"></div>
-                    <p id="loading-text" class="text-[11px] text-[#706f6c] dark:text-[#A1A09A] max-w-[200px] leading-relaxed font-medium">
-                        Menyiapkan komponen kecerdasan wajah...
+                <div>
+                    <h4 class="fw-bold mb-1">Registrasi Face-ID</h4>
+                    <p class="text-secondary mb-0">
+                        Kelola identitas biometrik untuk sistem presensi guru.
                     </p>
                 </div>
-
-                {{-- Elemen Video Cermin --}}
-                <video id="video" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1] relative z-10"></video>
-            </div>
-
-            {{-- Alert Informasi --}}
-            <div class="flex gap-2.5 bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-900/30 p-3 rounded-xl">
-                <i class="fa-solid fa-circle-info text-amber-600 dark:text-amber-500 text-xs shrink-0 mt-0.5"></i>
-                <p class="text-[11px] text-amber-800 dark:text-amber-400/90 leading-relaxed">
-                    Posisikan wajah di tengah bingkai. Pastikan pencahayaan cukup dan hindari masker atau kacamata hitam.
-                </p>
             </div>
         </div>
 
-        {{-- Aksi Modal (Sticky / Tetap di Bawah Modal) --}}
-        <div class="px-5 py-4 bg-gray-50 dark:bg-zinc-900/40 border-t border-[#e3e3e0] dark:border-[#3E3E3A] flex gap-3 shrink-0 pb-6 sm:pb-4">
-            <button id="btn-cancel" class="flex-1 bg-white dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 text-[#706f6c] dark:text-[#A1A09A] font-bold py-3 rounded-xl text-xs transition border border-[#e3e3e0] dark:border-[#3E3E3A] cursor-pointer">
-                Batal
-            </button>
-            <button id="btn-scan" class="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 dark:disabled:bg-indigo-950/50 text-white font-bold py-3 rounded-xl text-xs transition disabled:cursor-not-allowed cursor-pointer shadow-sm" disabled>
-                Ambil Data Wajah
-            </button>
+        <div class="col-12 col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="{{ route('guru.absensi.index') }}"
+               class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-2"></i>
+                Menu Utama
+            </a>
+        </div>
+    </div>
+
+    {{-- INFORMASI --}}
+    <div class="alert alert-info d-flex align-items-start gap-3 shadow-sm">
+        <i class="fa-solid fa-circle-info fs-5 mt-1"></i>
+        <div>
+            <h6 class="fw-bold mb-1">Informasi Registrasi Biometrik</h6>
+            <p class="mb-0 small">
+                Daftarkan wajah Anda untuk mengaktifkan fitur presensi
+                menggunakan teknologi pengenalan wajah. Pastikan kamera
+                perangkat berfungsi dengan baik.
+            </p>
+        </div>
+    </div>
+
+    {{-- MAIN CONTENT --}}
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8 col-xl-7">
+
+            <div class="card card-primary card-outline shadow-sm">
+
+                <div class="card-header">
+                    <h3 class="card-title fw-bold">
+                        <i class="fa-solid fa-shield-halved text-primary me-2"></i>
+                        Status Biometrik
+                    </h3>
+                </div>
+
+                <div class="card-body p-3 p-md-4">
+
+                    {{-- LOADING --}}
+                    <div id="main-loading" class="text-center py-5">
+                        <div class="spinner-border text-primary mb-3"
+                             role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+
+                        <h6 class="fw-bold">
+                            Menyinkronkan data biometrik
+                        </h6>
+
+                        <p class="text-secondary small mb-0">
+                            Mohon tunggu, sedang memeriksa status registrasi.
+                        </p>
+                    </div>
+
+                    {{-- STATUS CONTENT --}}
+                    <div id="main-content" class="d-none text-center py-3">
+
+                        <div class="mb-4">
+                            <div id="status-icon-box"
+                                 class="d-inline-flex align-items-center justify-content-center rounded-circle border bg-light"
+                                 style="width: 100px; height: 100px;">
+                            </div>
+                        </div>
+
+                        <h4 id="status-title" class="fw-bold mb-2">
+                            Memuat...
+                        </h4>
+
+                        <p id="status-desc"
+                           class="text-secondary mx-auto mb-4">
+                            Menghubungkan ke server...
+                        </p>
+
+                        <hr class="my-4">
+
+                        <div id="action-area" class="d-grid gap-2 px-md-4">
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="card-footer text-center bg-body-tertiary">
+                    <small class="text-secondary">
+                        <i class="fa-solid fa-lock me-1"></i>
+                        Sistem keamanan identitas biometrik SIAFI
+                    </small>
+                </div>
+
+            </div>
+
+            {{-- SECURITY INFORMATION --}}
+            <div class="row g-3 mt-1">
+
+                <div class="col-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body text-center py-4">
+                            <div class="mb-2">
+                                <i class="fa-solid fa-camera text-primary fs-2"></i>
+                            </div>
+
+                            <h6 class="fw-bold mb-1">Kamera</h6>
+
+                            <small class="text-secondary">
+                                Deteksi wajah langsung
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body text-center py-4">
+                            <div class="mb-2">
+                                <i class="fa-solid fa-fingerprint text-success fs-2"></i>
+                            </div>
+
+                            <h6 class="fw-bold mb-1">Biometrik</h6>
+
+                            <small class="text-secondary">
+                                Identifikasi wajah
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+{{-- MODAL KAMERA --}}
+<div class="modal fade"
+     id="camera-modal"
+     tabindex="-1"
+     aria-hidden="true"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-md">
+
+        <div class="modal-content shadow-lg">
+
+            {{-- HEADER --}}
+            <div class="modal-header bg-primary text-white">
+
+                <div>
+                    <h5 class="modal-title fw-bold mb-1">
+                        <i class="fa-solid fa-camera me-2"></i>
+                        Pindai Wajah Anda
+                    </h5>
+
+                    <small class="opacity-75">
+                        Registrasi identitas biometrik
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        id="btn-close-modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            {{-- BODY --}}
+            <div class="modal-body p-3 p-md-4">
+
+                <div class="text-center mb-3">
+                    <span class="badge text-bg-primary px-3 py-2">
+                        <i class="fa-solid fa-circle-dot me-1"></i>
+                        CAMERA SCANNER
+                    </span>
+                </div>
+
+                {{-- CAMERA VIEW --}}
+                <div class="position-relative bg-dark rounded overflow-hidden shadow-sm">
+
+                    <video id="video"
+                           autoplay
+                           muted
+                           playsinline
+                           class="w-100 d-block">
+                    </video>
+
+                    {{-- CAMERA LOADING --}}
+                    <div id="camera-loading"
+                         class="position-absolute top-0 start-0 w-100 h-100
+                                d-flex flex-column align-items-center
+                                justify-content-center bg-dark text-white
+                                text-center p-4">
+
+                        <div class="spinner-border text-primary mb-3"
+                             role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+
+                        <p id="loading-text" class="small mb-0">
+                            Menyiapkan komponen kecerdasan wajah...
+                        </p>
+
+                    </div>
+
+                </div>
+
+                {{-- CAMERA STATUS --}}
+                <div class="alert alert-primary mt-3 mb-0">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-shield-halved mt-1"></i>
+                        <div class="small">
+                            <strong>Keamanan pemindaian</strong>
+                            <p class="mb-0">
+                                Pastikan wajah terlihat jelas dan berada
+                                di tengah kamera sebelum mengambil data.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- SCAN INSTRUCTIONS --}}
+                <div class="alert alert-warning mt-3 mb-0">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation mt-1"></i>
+
+                        <div class="small">
+                            <strong>Petunjuk pemindaian</strong>
+
+                            <ul class="mb-0 mt-1 ps-3">
+                                <li>Posisikan wajah di tengah kamera.</li>
+                                <li>Pastikan pencahayaan cukup.</li>
+                                <li>Hadapkan wajah langsung ke kamera.</li>
+                                <li>Hindari masker dan kacamata hitam.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            {{-- FOOTER --}}
+            <div class="modal-footer bg-body-tertiary">
+
+                <button type="button"
+                        id="btn-cancel"
+                        class="btn btn-outline-secondary flex-fill">
+                    <i class="fa-solid fa-xmark me-1"></i>
+                    Batal
+                </button>
+
+                <button type="button"
+                        id="btn-scan"
+                        class="btn btn-primary flex-fill"
+                        disabled>
+                    <i class="fa-solid fa-face-viewfinder me-1"></i>
+                    Ambil Data Wajah
+                </button>
+
+            </div>
+
         </div>
     </div>
 </div>
 
+
+{{-- JAVASCRIPT --}}
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+
     const mainLoading = document.getElementById('main-loading');
     const mainContent = document.getElementById('main-content');
     const statusIconBox = document.getElementById('status-icon-box');
@@ -121,7 +302,9 @@
     const statusDesc = document.getElementById('status-desc');
     const actionArea = document.getElementById('action-area');
 
-    const cameraModal = document.getElementById('camera-modal');
+    const cameraModalElement = document.getElementById('camera-modal');
+    const cameraModal = bootstrap.Modal.getOrCreateInstance(cameraModalElement);
+
     const video = document.getElementById('video');
     const btnScan = document.getElementById('btn-scan');
     const cameraLoading = document.getElementById('camera-loading');
@@ -129,69 +312,195 @@
 
     let streamKamera = null;
     let modelTerbuka = false;
-    
+    let requestCamera = 0;
+
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
-    // 1. Cek Status Registrasi Wajah
+    // ===============================
+    // HELPER
+    // ===============================
+
+    function setLoadingStatus(show) {
+        mainLoading.classList.toggle('d-none', !show);
+        mainContent.classList.toggle('d-none', show);
+    }
+
+    function setStatusIcon(type) {
+
+        const configs = {
+            success: {
+                class: 'bg-success-subtle text-success border-success-subtle',
+                icon: 'fa-face-smile'
+            },
+            warning: {
+                class: 'bg-warning-subtle text-warning border-warning-subtle',
+                icon: 'fa-face-meh-blank'
+            },
+            error: {
+                class: 'bg-danger-subtle text-danger border-danger-subtle',
+                icon: 'fa-circle-exclamation'
+            }
+        };
+
+        const config = configs[type];
+
+        statusIconBox.className =
+            'd-inline-flex align-items-center justify-content-center rounded-circle border ' +
+            config.class;
+
+        statusIconBox.style.width = '100px';
+        statusIconBox.style.height = '100px';
+
+        statusIconBox.innerHTML =
+            `<i class="fa-solid ${config.icon} fs-1"></i>`;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[char]);
+    }
+
+    // ===============================
+    // 1. CEK STATUS WAJAH
+    // ===============================
+
     async function cekStatusWajah() {
+
+        setLoadingStatus(true);
+
         try {
-            const response = await fetch('/guru/wajah/status');
+
+            const response = await fetch('/guru/wajah/status', {
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil status registrasi.');
+            }
+
             const res = await response.json();
-            
-            mainLoading.classList.add('hidden');
-            mainContent.classList.remove('hidden');
+
+            setLoadingStatus(false);
 
             if (res.data && res.data.terdaftar) {
-                // STATUS: TERDAFTAR
-                statusIconBox.className = "p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/30 text-emerald-600 dark:text-emerald-400 shadow-xs";
-                statusIconBox.innerHTML = `<i class="fa-solid fa-face-smile text-3xl"></i>`;
-                
-                statusTitle.innerText = "Wajah Terdaftar";
-                statusDesc.innerHTML = `Data biometrik Anda aman disimpan sejak <span class="font-bold text-indigo-600 dark:text-indigo-400">${new Date(res.data.terdaftar_pada).toLocaleDateString('id-ID')}</span>. Anda bisa melakukan absensi menggunakan pemindaian wajah langsung di kelas.`;
-                
+
+                setStatusIcon('success');
+
+                statusTitle.innerText = 'Wajah Terdaftar';
+
+                const tanggal = res.data.terdaftar_pada
+                    ? new Date(res.data.terdaftar_pada).toLocaleDateString('id-ID')
+                    : '-';
+
+                statusDesc.innerHTML = `
+                    Data biometrik Anda berhasil disimpan sejak
+                    <strong class="text-primary">
+                        ${escapeHtml(tanggal)}
+                    </strong>.
+                    Anda sekarang dapat menggunakan fitur presensi
+                    dengan pemindaian wajah.
+                `;
+
                 actionArea.innerHTML = `
-                    <button id="btn-hapus" class="w-full bg-rose-50 dark:bg-rose-950/20 hover:bg-rose-100 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold py-3 rounded-xl transition duration-150 border border-rose-200 dark:border-rose-900/30 text-xs cursor-pointer shadow-xs">
-                        <i class="fa-solid fa-trash-can mr-1.5"></i> Hapus Registrasi Wajah
+                    <button type="button"
+                            id="btn-hapus"
+                            class="btn btn-outline-danger">
+                        <i class="fa-solid fa-trash-can me-2"></i>
+                        Hapus Registrasi Wajah
                     </button>
                 `;
-                document.getElementById('btn-hapus').addEventListener('click', hapusWajah);
+
+                document.getElementById('btn-hapus')
+                    .addEventListener('click', hapusWajah);
+
             } else {
-                // STATUS: BELUM TERDAFTAR
-                statusIconBox.className = "p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/30 text-amber-600 dark:text-amber-500 shadow-xs";
-                statusIconBox.innerHTML = `<i class="fa-solid fa-face-meh-blank text-3xl"></i>`;
-                
-                statusTitle.innerText = "Belum Ada Data Wajah";
-                statusDesc.innerText = "Anda belum mendaftarkan template wajah pada perangkat ini. Mohon lakukan pendaftaran biometrik terlebih dahulu untuk mengaktifkan fitur presensi wajah.";
-                
+
+                setStatusIcon('warning');
+
+                statusTitle.innerText = 'Belum Ada Data Wajah';
+
+                statusDesc.innerText =
+                    'Anda belum memiliki template wajah terdaftar. Silakan lakukan registrasi biometrik untuk mengaktifkan fitur presensi wajah.';
+
                 actionArea.innerHTML = `
-                    <button id="btn-buka-kamera" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition duration-150 border border-indigo-500/20 text-xs cursor-pointer shadow-sm">
-                        <i class="fa-solid fa-camera mr-1.5"></i> Daftarkan Wajah Sekarang
+                    <button type="button"
+                            id="btn-buka-kamera"
+                            class="btn btn-primary">
+                        <i class="fa-solid fa-camera me-2"></i>
+                        Daftarkan Wajah Sekarang
                     </button>
                 `;
-                document.getElementById('btn-buka-kamera').addEventListener('click', bukaModalKamera);
+
+                document.getElementById('btn-buka-kamera')
+                    .addEventListener('click', bukaModalKamera);
             }
+
         } catch (error) {
-            console.error("Gagal sinkronisasi data:", error);
+
+            console.error(error);
+
+            setLoadingStatus(false);
+            setStatusIcon('error');
+
+            statusTitle.innerText = 'Gagal Memuat Status';
+
+            statusDesc.innerText =
+                'Tidak dapat terhubung ke server. Silakan periksa koneksi internet dan coba kembali.';
+
+            actionArea.innerHTML = `
+                <button type="button"
+                        id="btn-retry"
+                        class="btn btn-primary">
+                    <i class="fa-solid fa-rotate me-2"></i>
+                    Coba Lagi
+                </button>
+            `;
+
+            document.getElementById('btn-retry')
+                .addEventListener('click', cekStatusWajah);
         }
     }
 
-    // 2. Buka Modal Kamera & Muat Model AI
+    // ===============================
+    // 2. BUKA KAMERA
+    // ===============================
+
     async function bukaModalKamera() {
-        cameraModal.classList.remove('hidden');
-        cameraModal.classList.add('flex');
+
+        cameraModal.show();
+
         btnScan.disabled = true;
-        btnScan.innerText = "Menyiapkan...";
-        cameraLoading.classList.remove('hidden');
+        btnScan.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2"></span> Menyiapkan...';
+
+        cameraLoading.classList.remove('d-none');
+        cameraLoading.classList.add('d-flex');
 
         tutupStreamSaja();
 
+        const currentRequest = ++requestCamera;
+
         try {
-            // Aktifkan Kamera Perangkat
-            loadingText.innerText = "Mengakses kamera depan...";
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                throw new Error(
+                    'Browser tidak mendukung akses kamera. Gunakan HTTPS atau localhost.'
+                );
+            }
+
+            loadingText.innerText = 'Mengakses kamera depan...';
+
             const constraints = {
                 video: {
-                    facingMode: "user",
+                    facingMode: 'user',
                     width: { ideal: 640 },
                     height: { ideal: 480 }
                 },
@@ -199,171 +508,337 @@
             };
 
             try {
-                streamKamera = await navigator.mediaDevices.getUserMedia(constraints);
+
+                streamKamera =
+                    await navigator.mediaDevices.getUserMedia(constraints);
+
             } catch (camError) {
-                console.warn("Kamera standar gagal, mencoba fallback...");
-                streamKamera = await navigator.mediaDevices.getUserMedia({ video: true });
+
+                console.warn('Mencoba kamera alternatif:', camError);
+
+                streamKamera =
+                    await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: false
+                    });
+            }
+
+            if (currentRequest !== requestCamera) {
+                streamKamera?.getTracks().forEach(track => track.stop());
+                return;
             }
 
             video.srcObject = streamKamera;
 
-            // Muat Model AI face-api
+            // Mirror kamera depan
+            video.style.transform = 'scaleX(-1)';
+
+            loadingText.innerText =
+                'Mengunduh komponen kecerdasan biometrik...';
+
             if (!modelTerbuka) {
-                loadingText.innerText = "Mengunduh file kecerdasan biometrik (face-api)...";
-                
+
                 if (typeof faceapi === 'undefined') {
-                    throw new Error("Library faceapi tidak terdeteksi di window global.");
+                    throw new Error(
+                        'Library face-api tidak ditemukan. Periksa script face-api.min.js.'
+                    );
                 }
 
-                const MODEL_FOLDER_URL = "/models"; 
+                const MODEL_FOLDER_URL = '/models';
 
                 try {
+
                     await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_FOLDER_URL);
                     await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_FOLDER_URL);
                     await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_FOLDER_URL);
+
                     modelTerbuka = true;
-                } catch (modelError) {
-                    console.error("Gagal memuat file weights AI:", modelError);
-                    throw new Error("Gagal mengunduh file bobot model. Pastikan file .json berada di direktori /public/models/");
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    throw new Error(
+                        'Gagal memuat model AI. Pastikan seluruh file model tersedia di public/models.'
+                    );
                 }
             }
 
-            loadingText.innerText = "Menyelaraskan frame video...";
-            
-            video.onloadedmetadata = async () => {
-                try {
-                    await video.play();
-                    cameraLoading.classList.add('hidden');
-                    btnScan.disabled = false;
-                    btnScan.innerText = "Ambil Data Wajah";
-                } catch (playError) {
-                    console.error("Gagal melakukan autoplay stream:", playError);
-                    cameraLoading.classList.add('hidden');
-                    btnScan.disabled = false;
-                }
-            };
+            loadingText.innerText = 'Menyelaraskan kamera...';
 
-            if (video.readyState >= 2) {
-                await video.play().catch(e => console.log("Autoplay di-bypass"));
-                cameraLoading.classList.add('hidden');
-                btnScan.disabled = false;
-            }
+            await new Promise((resolve, reject) => {
+
+                if (video.readyState >= 2) {
+                    resolve();
+                    return;
+                }
+
+                video.onloadedmetadata = resolve;
+
+                video.onerror = () =>
+                    reject(new Error('Gagal membaca video kamera.'));
+
+                setTimeout(() => {
+                    if (video.readyState >= 2) {
+                        resolve();
+                    } else {
+                        reject(new Error('Kamera tidak merespons.'));
+                    }
+                }, 10000);
+            });
+
+            if (currentRequest !== requestCamera) return;
+
+            await video.play();
+
+            cameraLoading.classList.add('d-none');
+            cameraLoading.classList.remove('d-flex');
+
+            btnScan.disabled = false;
+
+            btnScan.innerHTML =
+                '<i class="fa-solid fa-face-viewfinder me-1"></i> Ambil Data Wajah';
 
         } catch (error) {
-            console.error("Detail Error Sistem:", error);
+
+            console.error('Camera error:', error);
+
             alert('Terjadi kesalahan teknis:\n' + error.message);
+
             tutupModalKamera();
         }
     }
 
+    // ===============================
+    // 3. TUTUP KAMERA
+    // ===============================
+
     function tutupStreamSaja() {
+
         if (streamKamera) {
             streamKamera.getTracks().forEach(track => track.stop());
             streamKamera = null;
         }
-        if (video) {
-            video.pause();
-            video.srcObject = null;
-        }
+
+        video.pause();
+        video.srcObject = null;
+        video.onloadedmetadata = null;
     }
 
     function tutupModalKamera() {
-        cameraModal.classList.add('hidden');
-        cameraModal.classList.remove('flex');
+
+        requestCamera++;
+
+        cameraModal.hide();
+
         tutupStreamSaja();
+
+        btnScan.disabled = true;
+
+        btnScan.innerHTML =
+            '<i class="fa-solid fa-face-viewfinder me-1"></i> Ambil Data Wajah';
+
+        cameraLoading.classList.remove('d-none');
+        cameraLoading.classList.add('d-flex');
     }
 
-    // 4. Ekstraksi Koordinat Wajah
-    btnScan.addEventListener('click', async () => {
+    cameraModalElement.addEventListener('hidden.bs.modal', function () {
+
+        requestCamera++;
+
+        tutupStreamSaja();
+
+    });
+
+    // ===============================
+    // 4. EKSTRAKSI WAJAH
+    // ===============================
+
+    btnScan.addEventListener('click', async function () {
+
         if (!modelTerbuka || !streamKamera) return;
 
         btnScan.disabled = true;
-        btnScan.innerText = "Mengekstrak ciri wajah...";
+
+        btnScan.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Mengekstrak wajah...
+        `;
 
         try {
-            const deteksi = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-                                         .withFaceLandmarks()
-                                         .withFaceDescriptor();
+
+            const deteksi = await faceapi
+                .detectSingleFace(
+                    video,
+                    new faceapi.TinyFaceDetectorOptions()
+                )
+                .withFaceLandmarks()
+                .withFaceDescriptor();
 
             if (!deteksi) {
-                alert("Wajah tidak terdeteksi!\n\nPastikan wajah tegak lurus ke depan, tidak memakai masker, dan berada di ruang yang cukup terang.");
+
+                alert(
+                    'Wajah tidak terdeteksi!\n\nPastikan wajah berada di tengah kamera dan pencahayaan cukup.'
+                );
+
                 btnScan.disabled = false;
-                btnScan.innerText = "Ambil Data Wajah";
+
+                btnScan.innerHTML =
+                    '<i class="fa-solid fa-face-viewfinder me-1"></i> Ambil Data Wajah';
+
                 return;
             }
 
             const descriptorArray = Array.from(deteksi.descriptor);
-            simpanWajah(descriptorArray);
 
-        } catch (err) {
-            console.error("Error saat ekstraksi wajah:", err);
-            alert("Terjadi kesalahan sistem saat memproses struktur wajah.");
+            await simpanWajah(descriptorArray);
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert('Terjadi kesalahan saat memproses struktur wajah.');
+
             btnScan.disabled = false;
-            btnScan.innerText = "Ambil Data Wajah";
+
+            btnScan.innerHTML =
+                '<i class="fa-solid fa-face-viewfinder me-1"></i> Ambil Data Wajah';
         }
     });
 
-    // 5. Kirim data ke API Laravel via Fetch
+    // ===============================
+    // 5. SIMPAN DATA WAJAH
+    // ===============================
+
     async function simpanWajah(descriptor) {
+
         try {
+
             const response = await fetch('/guru/wajah', {
+
                 method: 'POST',
+
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken
                 },
+
                 body: JSON.stringify({
                     descriptor: descriptor,
-                    version: "face-api-v0.22"
+                    version: 'face-api-v0.22'
                 })
+
             });
 
             const hasil = await response.json();
+
             if (response.ok) {
-                alert(hasil.message || "Data biometrik wajah berhasil diverifikasi dan disimpan!");
+
+                alert(
+                    hasil.message ||
+                    'Data biometrik wajah berhasil disimpan!'
+                );
+
                 tutupModalKamera();
-                mainContent.classList.add('hidden');
-                mainLoading.classList.remove('hidden');
+
                 cekStatusWajah();
+
             } else {
-                alert("Gagal memproses: " + (hasil.message || "Kesalahan Validasi"));
-                btnScan.disabled = false;
-                btnScan.innerText = "Ambil Data Wajah";
+
+                throw new Error(
+                    hasil.message || 'Kesalahan validasi data wajah.'
+                );
             }
+
         } catch (error) {
-            alert("Gangguan jaringan/server. Silakan ulangi.");
+
+            alert('Gagal menyimpan data: ' + error.message);
+
             btnScan.disabled = false;
-            btnScan.innerText = "Ambil Data Wajah";
+
+            btnScan.innerHTML =
+                '<i class="fa-solid fa-face-viewfinder me-1"></i> Ambil Data Wajah';
         }
     }
 
-    // 6. Hapus Data Wajah
+    // ===============================
+    // 6. HAPUS DATA WAJAH
+    // ===============================
+
     async function hapusWajah() {
-        if (!confirm('Apakah Anda yakin ingin menghapus registrasi wajah Anda? Fitur presensi wajah tidak akan aktif sampai Anda melakukan registrasi ulang.')) return;
+
+        const konfirmasi = confirm(
+            'Apakah Anda yakin ingin menghapus registrasi wajah?\n\nFitur presensi wajah tidak akan aktif sampai Anda melakukan registrasi ulang.'
+        );
+
+        if (!konfirmasi) return;
+
+        const btnHapus = document.getElementById('btn-hapus');
+
+        btnHapus.disabled = true;
+
+        btnHapus.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Menghapus...
+        `;
 
         try {
+
             const response = await fetch('/guru/wajah', {
+
                 method: 'DELETE',
-                headers: { 'X-CSRF-TOKEN': csrfToken }
+
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                }
+
             });
+
             const hasil = await response.json();
-            alert(hasil.message || "Data wajah berhasil dihapus dari sistem.");
-            
-            mainContent.classList.add('hidden');
-            mainLoading.classList.remove('hidden');
+
+            if (!response.ok) {
+                throw new Error(
+                    hasil.message || 'Gagal menghapus data wajah.'
+                );
+            }
+
+            alert(
+                hasil.message ||
+                'Data wajah berhasil dihapus.'
+            );
+
             cekStatusWajah();
+
         } catch (error) {
-            alert("Gagal menghapus data wajah.");
+
+            alert(error.message);
+
+            btnHapus.disabled = false;
+
+            btnHapus.innerHTML =
+                '<i class="fa-solid fa-trash-can me-2"></i> Hapus Registrasi Wajah';
         }
     }
 
-    document.getElementById('btn-close-modal').addEventListener('click', tutupModalKamera);
-    document.getElementById('btn-cancel').addEventListener('click', tutupModalKamera);
+    // ===============================
+    // 7. EVENT LISTENER
+    // ===============================
 
-    window.onclick = function(e) {
-        if (e.target === cameraModal) tutupModalKamera();
-    }
+    document.getElementById('btn-close-modal')
+        .addEventListener('click', tutupModalKamera);
 
-    window.onload = cekStatusWajah;
+    document.getElementById('btn-cancel')
+        .addEventListener('click', tutupModalKamera);
+
+    // ===============================
+    // INITIALIZATION
+    // ===============================
+
+    cekStatusWajah();
+
+});
 </script>
+
 @endsection

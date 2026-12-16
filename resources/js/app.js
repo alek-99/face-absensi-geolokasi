@@ -1,5 +1,6 @@
 import './bootstrap';
-
+import './push-notification';
+import './firebase';
 //  UI & Utility
 import $ from 'jquery';
 import Alpine from 'alpinejs';

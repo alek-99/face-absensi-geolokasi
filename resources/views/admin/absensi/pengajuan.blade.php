@@ -1,253 +1,672 @@
+
 @extends('layouts.admin')
 
 @section('title', 'Pengajuan Ijin')
+
 @section('content')
 
-    <div class="space-y-6 font-sans">
-        
-        {{-- BREADCRUMB & FILTER SECTION --}}
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white/80 backdrop-blur-md p-4  shadow-xs border-l-4 border-green-600">
-            <div>
-                <h1 class="text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2.5">
-                    DAFTAR PENGAJUAN ABSENSI GURU
-                </h1>
-                <p class="text-sm text-slate-500 mt-1">Kelola dan proses persetujuan berkas izin/sakit guru secara *real-time*.</p>
+<div class="container-fluid">
+
+    {{-- HEADER HALAMAN --}}
+    <div class="card card-dark card-outline shadow-sm mb-4">
+        <div class="card-header">
+            <h3 class="card-title fw-bold">
+                <i class="fas fa-clipboard-check me-2"></i>
+                MANAJEMEN PENGAJUAN ABSENSI
+            </h3>
+            <div class="card-tools">
+                <span class="badge bg-success">SIAFI ADMIN</span>
             </div>
-            
-            <form action="{{ route('admin.absensi.pengajuan') }}" method="GET" class="flex items-center gap-2 bg-slate-50/80 p-1.5 border border-slate-200/60">
-                <label for="status" class="text-xs font-semibold uppercase text-slate-500 px-3 flex items-center gap-1.5">
-                    <i class="fa-solid fa-filter text-indigo-500"></i> Filter Status
-                </label>
-                <select name="status" id="status" onchange="this.form.submit()" class=" border-slate-200 text-sm bg-white text-slate-700 py-1.5 px-3 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none cursor-pointer shadow-2xs font-medium transition-all">
-                    <option value="">Semua Status</option>
-                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="disetujui" {{ request('status') == 'disetujui' ? 'selected' : '' }}>Disetujui</option>
-                    <option value="ditolak" {{ request('status') == 'ditolak' ? 'selected' : '' }}>Ditolak</option>
-                </select>
-            </form>
         </div>
 
-        {{-- FLASH MESSAGES --}}
-        @if(session('success'))
-            <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200/60 text-emerald-700 px-4 py-3.5 text-sm shadow-2xs animate-fade-in">
-                <i class="fa-solid fa-circle-check text-lg text-emerald-500"></i>
-                <div class="font-medium">{{ session('success') }}</div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-lg-7">
+                    <h4 class="fw-bold mb-1">
+                        DAFTAR PENGAJUAN ABSENSI GURU
+                    </h4>
+                    <p class="text-muted mb-0">
+                        Kelola dan proses persetujuan pengajuan izin dan sakit guru.
+                    </p>
+                </div>
+
+                <div class="col-lg-5 mt-3 mt-lg-0">
+                    <form action="{{ route('admin.absensi.pengajuan') }}"
+                          method="GET"
+                          class="row g-2 justify-content-lg-end align-items-center">
+
+                        <div class="col-auto">
+                            <label for="status" class="col-form-label fw-semibold">
+                                <i class="fas fa-filter me-1 text-success"></i>
+                                Filter Status
+                            </label>
+                        </div>
+
+                        <div class="col-auto">
+                            <select name="status"
+                                    id="status"
+                                    class="form-select"
+                                    onchange="this.form.submit()">
+
+                                <option value="">Semua Status</option>
+
+                                <option value="pending"
+                                    {{ request('status') == 'pending' ? 'selected' : '' }}>
+                                    Pending
+                                </option>
+
+                                <option value="disetujui"
+                                    {{ request('status') == 'disetujui' ? 'selected' : '' }}>
+                                    Disetujui
+                                </option>
+
+                                <option value="ditolak"
+                                    {{ request('status') == 'ditolak' ? 'selected' : '' }}>
+                                    Ditolak
+                                </option>
+
+                            </select>
+                        </div>
+                    </form>
+                </div>
             </div>
+        </div>
+    </div>
+
+
+    {{-- STATISTIK / INFORMASI --}}
+    <div class="row mb-4">
+
+        <div class="col-lg-4 col-md-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon text-bg-primary">
+                    <i class="fas fa-folder-open"></i>
+                </span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Total Pengajuan</span>
+                    <span class="info-box-number">
+                        {{ $pengajuan->total() }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon text-bg-warning">
+                    <i class="fas fa-clock"></i>
+                </span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Status Filter</span>
+                    <span class="info-box-number">
+                        {{ request('status') ? ucfirst(request('status')) : 'Semua' }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon text-bg-success">
+                    <i class="fas fa-user-shield"></i>
+                </span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Manajemen</span>
+                    <span class="info-box-number">Administrator</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    {{-- CARD DATA PENGAJUAN --}}
+    <div class="card card-dark shadow-sm">
+
+        <div class="card-header">
+            <h3 class="card-title fw-bold">
+                <i class="fas fa-table me-2"></i>
+                DATA PENGAJUAN ABSENSI
+            </h3>
+
+            <div class="card-tools">
+                <span class="badge bg-success">
+                    {{ $pengajuan->total() }} Data
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover table-striped align-middle mb-0">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="text-center" width="60">No</th>
+                            <th>Tanggal Pengajuan</th>
+                            <th>Informasi Guru</th>
+                            <th>Keterangan</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center" width="160">Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @forelse($pengajuan as $index => $item)
+
+                            <tr>
+                                <td class="text-center fw-semibold">
+                                    {{ $pengajuan->firstItem() + $index }}
+                                </td>
+
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold">
+                                        {{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="far fa-calendar-alt me-1"></i>
+                                        Tanggal Absensi
+                                    </small>
+                                </td>
+
+                                <td>
+                                    <div class="d-flex align-items-center">
+
+                                        <div class="me-2">
+                                            <span class="bg-success-subtle text-success rounded-circle d-inline-flex align-items-center justify-content-center"
+                                                  style="width: 40px; height: 40px;">
+                                                <i class="fas fa-user"></i>
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <div class="fw-bold text-dark">
+                                                {{ $item->guru->user->name ?? 'N/A' }}
+                                            </div>
+                                            <small class="text-muted">
+                                                NIP: {{ $item->guru->nip ?? '-' }}
+                                            </small>
+                                        </div>
+
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="d-inline-block text-truncate"
+                                          style="max-width: 220px;"
+                                          title="{{ $item->keterangan }}">
+                                        {{ $item->keterangan ?? '-' }}
+                                    </span>
+                                </td>
+
+                                <td class="text-center text-nowrap">
+
+                                    @if($item->status_persetujuan == 'pending')
+
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="fas fa-clock me-1"></i>
+                                            Pending
+                                        </span>
+
+                                    @elseif($item->status_persetujuan == 'disetujui')
+
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>
+                                            Disetujui
+                                        </span>
+
+                                    @else
+
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times-circle me-1"></i>
+                                            Ditolak
+                                        </span>
+
+                                    @endif
+
+                                </td>
+
+                                <td class="text-center text-nowrap">
+
+                                    <button type="button"
+                                            onclick="openDetailModal({{ $item->id }})"
+                                            class="btn btn-sm btn-outline-primary">
+
+                                        <i class="fas fa-eye me-1"></i>
+                                        Detail
+
+                                    </button>
+
+                                </td>
+                            </tr>
+
+                        @empty
+
+                            <tr>
+                                <td colspan="6" class="text-center py-5">
+
+                                    <i class="fas fa-folder-open fa-3x text-secondary mb-3"></i>
+
+                                    <h5 class="fw-bold text-secondary">
+                                        Tidak Ada Pengajuan
+                                    </h5>
+
+                                    <p class="text-muted mb-0">
+                                        Belum terdapat data pengajuan absensi guru.
+                                    </p>
+
+                                </td>
+                            </tr>
+
+                        @endforelse
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        {{-- PAGINATION --}}
+        @if($pengajuan->hasPages())
+
+            <div class="card-footer clearfix">
+
+                <div class="float-start text-muted small">
+                    Menampilkan {{ $pengajuan->firstItem() }}
+                    - {{ $pengajuan->lastItem() }}
+                    dari {{ $pengajuan->total() }} data
+                </div>
+
+                <div class="float-end">
+                    {{ $pengajuan->withQueryString()->links() }}
+                </div>
+
+            </div>
+
+        @endif
+
+    </div>
+
+</div>
+
+
+{{-- MODAL DETAIL PENGAJUAN --}}
+<div class="modal fade" id="detailModal" tabindex="-1"
+     aria-labelledby="detailModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content shadow">
+
+            <div class="modal-header bg-dark">
+                <h5 class="modal-title fw-bold text-white" id="detailModalLabel">
+                    <i class="fas fa-file-alt me-2"></i>
+                    DETAIL PENGAJUAN ABSENSI
+                </h5>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                {{-- INFORMASI GURU --}}
+                <div class="card card-outline card-success shadow-none mb-3">
+
+                    <div class="card-header">
+                        <h3 class="card-title fw-bold">
+                            <i class="fas fa-user-tie me-2"></i>
+                            Informasi Guru
+                        </h3>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted fw-semibold">Nama Guru</small>
+                                <p id="modal-nama" class="fw-bold mb-0">-</p>
+                            </div>
+
+                            <div class="col-6">
+                                <small class="text-muted fw-semibold">Tanggal</small>
+                                <p id="modal-tanggal" class="fw-bold mb-0">-</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {{-- KETERANGAN --}}
+                <div class="mb-3">
+
+                    <label class="form-label fw-bold">
+                        <i class="fas fa-align-left text-success me-1"></i>
+                        Keterangan Pengajuan
+                    </label>
+
+                    <div id="modal-keterangan"
+                         class="form-control bg-light"
+                         style="min-height: 90px; white-space: pre-line;">
+                        -
+                    </div>
+
+                </div>
+
+                {{-- FORM PENOLAKAN --}}
+                <div id="reject-form-area" class="d-none">
+
+                    <div class="card card-outline card-danger shadow-none">
+
+                        <div class="card-header">
+                            <h3 class="card-title fw-bold">
+                                <i class="fas fa-comment-dots me-2"></i>
+                                Alasan Penolakan
+                            </h3>
+                        </div>
+
+                        <div class="card-body">
+
+                            <form id="form-reject" method="POST">
+                                @csrf
+
+                                <div class="mb-3">
+                                    <label for="catatan_admin" class="form-label fw-semibold">
+                                        Catatan Administrator
+                                    </label>
+
+                                    <textarea name="catatan_admin"
+                                              id="catatan_admin"
+                                              rows="3"
+                                              class="form-control"
+                                              placeholder="Masukkan alasan penolakan..."
+                                              required></textarea>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+
+                                    <button type="button"
+                                            onclick="toggleRejectForm(false)"
+                                            class="btn btn-secondary btn-sm">
+                                        Batal
+                                    </button>
+
+                                    <button type="button"
+                                            onclick="confirmReject()"
+                                            class="btn btn-danger btn-sm">
+                                        <i class="fas fa-times me-1"></i>
+                                        Konfirmasi Tolak
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            {{-- FOOTER --}}
+            <div class="modal-footer justify-content-between" id="modal-actions">
+
+                <div id="main-action-buttons" class="d-flex gap-2">
+
+                    <form id="form-approve" method="POST">
+                        @csrf
+
+                        <button type="button"
+                                onclick="confirmApprove()"
+                                class="btn btn-success">
+                            <i class="fas fa-check-circle me-1"></i>
+                            Setujui
+                        </button>
+                    </form>
+
+                    <button type="button"
+                            onclick="toggleRejectForm(true)"
+                            class="btn btn-outline-danger">
+                        <i class="fas fa-ban me-1"></i>
+                        Tolak
+                    </button>
+
+                </div>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Tutup
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@endsection
+
+
+@push('scripts')
+
+{{-- SWEET ALERT 2 --}}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+
+    let detailModalInstance = null;
+    let currentPengajuanStatus = null;
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        detailModalInstance = new bootstrap.Modal(
+            document.getElementById('detailModal')
+        );
+
+        @if(session('success'))
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: @json(session('success')),
+                confirmButtonColor: '#198754'
+            });
         @endif
 
         @if(session('error'))
-            <div class="flex items-center gap-3 bg-rose-50 border border-rose-200/60 text-rose-700 px-4 py-3.5  text-sm shadow-2xs animate-fade-in">
-                <i class="fa-solid fa-circle-xmark text-lg text-rose-500"></i>
-                <div class="font-medium">{{ session('error') }}</div>
-            </div>
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: @json(session('error')),
+                confirmButtonColor: '#dc3545'
+            });
         @endif
 
-        {{-- AREA TABEL UTAMA --}}
-        <div class="bg-white shadow-xs border border-slate-200/80 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-slate-600">
-                    <thead>
-                        <tr class="bg-green-600 border-b border-slate-200/80 text-sm font-bold tracking-wider text-white uppercase">
-                            <th class="px-6 py-4"><i class="fa-solid fa-calendar-day mr-1.5 text-white"></i> Tanggal</th>
-                            <th class="px-6 py-4"><i class="fa-solid fa-user-tie mr-1.5 text-white"></i> Nama Guru</th>
-                            <th class="px-6 py-4"><i class="fa-solid fa-circle-info mr-1.5 text-white"></i> Keterangan</th>
-                            <th class="px-6 py-4"><i class="fa-solid fa-toggle-on mr-1.5 text-white"></i> Status</th>
-                            <th class="px-6 py-4 text-right"><i class="fa-solid fa-gear mr-1.5 text-white"></i> Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-sm">
-                        @forelse($pengajuan as $item)
-                            <tr class="hover:bg-indigo-50/30 transition-colors">
-                                <td class="px-6 py-4 whitespace-nowrap font-semibold text-slate-800">
-                                    {{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="font-semibold text-slate-800">{{ $item->guru->user->name ?? 'N/A' }}</div>
-                                    <div class="text-xs text-slate-400 mt-0.5 font-mono">NIP: {{ $item->guru->nip ?? '-' }}</div>
-                                </td>
-                                <td class="px-6 py-4 max-w-xs truncate text-slate-600">
-                                    {{ $item->keterangan ?? '-' }}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    @if($item->status_persetujuan == 'pending')
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/60 shadow-2xs">
-                                            <span class="w-1.5 h-1.5  bg-amber-500 animate-pulse"></span>
-                                            Pending
-                                        </span>
-                                    @elseif($item->status_persetujuan == 'disetujui')
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1  text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 shadow-2xs">
-                                            <i class="fa-solid fa-check text-[10px]"></i> Disetujui
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1  text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/60 shadow-2xs">
-                                            <i class="fa-solid fa-xmark text-[10px]"></i> Ditolak
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <button onclick="openDetailModal({{ $item->id }})" class="inline-flex items-center gap-1.5 text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-200/60 hover:border-indigo-600 px-3.5 py-1.5 transition-all duration-200 shadow-2xs cursor-pointer text-xs font-semibold">
-                                        <i class="fa-solid fa-eye"></i> Detail / Aksi
-                                    </button>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="px-6 py-16 text-center text-slate-400">
-                                    <div class="flex flex-col items-center justify-center gap-3">
-                                        <div class="p-4 bg-slate-50 text-slate-300">
-                                            <i class="fa-regular fa-folder-open text-4xl"></i>
-                                        </div>
-                                        <p class="text-sm font-medium text-slate-500">Tidak ada data pengajuan absensi ditemukan.</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+    });
 
-            @if($pengajuan->hasPages())
-                <div class="px-6 py-4 bg-slate-50/50 border-t border-slate-100">
-                    {{ $pengajuan->links() }}
-                </div>
-            @endif
-        </div>
-    </div>
 
-    {{-- MODAL AREA COMPONENT --}}
-    <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300" onclick="closeDetailModal()"></div>
-        
-        <div class="relative bg-white  max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden transform transition-all scale-95 opacity-0 duration-200" id="modalContainer">
-            
-            <div class="bg-slate-50/80 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <span class="p-1.5 bg-indigo-50 text-indigo-600">
-                        <i class="fa-solid fa-circle-info"></i>
-                    </span>
-                    Detail Pengajuan Absensi
-                </h3>
-                <button onclick="closeDetailModal()" class="w-8 h-8 bg-white hover:bg-slate-100 border border-slate-200/60 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer transition-colors shadow-2xs">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
+    // BUKA DETAIL MODAL
+    function openDetailModal(id) {
 
-            <div class="px-6 py-5 space-y-4">
-                <div class="grid grid-cols-2 gap-4 bg-slate-50/60 p-4  border border-slate-100">
-                    <div>
-                        <span class="text-xs font-bold uppercase text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-user"></i> Nama Guru</span>
-                        <p id="modal-nama" class="text-sm font-bold text-slate-800 mt-1">-</p>
-                    </div>
-                    <div>
-                        <span class="text-xs font-bold uppercase text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-calendar"></i> Tanggal</span>
-                        <p id="modal-tanggal" class="text-sm font-bold text-slate-800 mt-1">-</p>
-                    </div>
-                </div>
+        toggleRejectForm(false);
 
-                <div>
-                    <span class="text-xs font-bold uppercase text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-align-left"></i> Keterangan Guru</span>
-                    <p id="modal-keterangan" class="text-sm bg-slate-50 border border-slate-200/60 p-3.5 mt-1.5 text-slate-700 whitespace-pre-line leading-relaxed">-</p>
-                </div>
+        currentPengajuanStatus = null;
 
-                <div id="reject-form-area" class="hidden border-t border-dashed border-slate-200 pt-4">
-                    <form id="form-reject" method="POST" class="space-y-3">
-                        @csrf
-                        <div>
-                            <label for="catatan_admin" class="text-xs font-bold uppercase text-rose-600 flex items-center gap-1.5 mb-1.5">
-                                <i class="fa-solid fa-comment-dots"></i> Alasan / Catatan Penolakan
-                            </label>
-                            <textarea name="catatan_admin" id="catatan_admin" rows="3" placeholder="Masukkan alasan penolakan di sini..." class="w-full text-sm  border-slate-200 bg-white focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 p-3 focus:outline-none border text-slate-700 shadow-2xs placeholder:text-slate-400"></textarea>
-                        </div>
-                        <div class="flex justify-end gap-2">
-                            <button type="button" onclick="toggleRejectForm(false)" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200  cursor-pointer transition-colors">
-                                Batal
-                            </button>
-                            <button type="submit" class="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white  flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
-                                <i class="fa-solid fa-circle-xmark"></i> Konfirmasi Tolak
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+        document.getElementById('modal-nama').textContent = 'Memuat...';
+        document.getElementById('modal-tanggal').textContent = 'Memuat...';
+        document.getElementById('modal-keterangan').textContent = 'Memuat data...';
 
-            <div class="bg-slate-50/80 px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row justify-between gap-2" id="modal-actions">
-                <div class="flex gap-2 w-full sm:w-auto">
-                    <form id="form-approve" method="POST" class="w-full sm:w-auto">
-                        @csrf
-                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white  flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
-                            <i class="fa-solid fa-circle-check"></i> Setujui
-                        </button>
-                    </form>
-                    
-                    <button type="button" onclick="toggleRejectForm(true)" class="w-full sm:w-auto px-5 py-2.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60  flex items-center justify-center gap-2 transition-all cursor-pointer">
-                        <i class="fa-solid fa-ban"></i> Tolak Pengajuan
-                    </button>
-                </div>
-                
-                <button onclick="closeDetailModal()" class="w-full sm:w-auto px-5 py-2.5 text-xs font-semibold bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100  transition-all cursor-pointer text-center shadow-2xs">
-                    Tutup
-                </button>
-            </div>
-        </div>
-    </div>
+        document.getElementById('main-action-buttons').classList.add('d-none');
 
-    <script>
-        const modal = document.getElementById('detailModal');
-        const container = document.getElementById('modalContainer');
+        detailModalInstance.show();
 
-        function openDetailModal(id) {
-            toggleRejectForm(false);
-            
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                container.classList.remove('scale-95', 'opacity-0');
-                container.classList.add('scale-100', 'opacity-100');
-            }, 50);
-
-            fetch(`/admin/absensi/${id}`)
-                .then(response => response.json())
-                .then(data => {
-                    document.getElementById('modal-nama').textContent = data.guru?.user?.name || 'N/A';
-                    document.getElementById('modal-tanggal').textContent = data.tanggal;
-                    document.getElementById('modal-keterangan').textContent = data.keterangan || '-';
-
-                    document.getElementById('form-approve').action = `/admin/absensi/${id}/approve`;
-                    document.getElementById('form-reject').action = `/admin/absensi/${id}/reject`;
-
-                    if(data.status_persetujuan !== 'pending') {
-                        document.getElementById('form-approve').classList.add('hidden');
-                        document.getElementById('modal-actions').firstElementChild.classList.add('hidden');
-                    } else {
-                        document.getElementById('form-approve').classList.remove('hidden');
-                        document.getElementById('modal-actions').firstElementChild.classList.remove('hidden');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching details:', error);
-                    alert('Gagal memuat data detail.');
-                });
-        }
-
-        function closeDetailModal() {
-            container.classList.remove('scale-100', 'opacity-100');
-            container.classList.add('scale-95', 'opacity-0');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 200);
-        }
-
-        function toggleRejectForm(show) {
-            const formArea = document.getElementById('reject-form-area');
-            const mainActionButtons = document.getElementById('form-approve').parentElement;
-
-            if(show) {
-                formArea.classList.remove('hidden');
-                mainActionButtons.classList.add('hidden');
-            } else {
-                formArea.classList.add('hidden');
-                mainActionButtons.classList.remove('hidden');
-                document.getElementById('catatan_admin').value = '';
+        fetch(`/admin/absensi/${id}`, {
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
             }
+        })
+
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Gagal mengambil data pengajuan.');
+            }
+            return response.json();
+        })
+
+        .then(data => {
+
+            document.getElementById('modal-nama').textContent =
+                data.guru?.user?.name || 'N/A';
+
+            document.getElementById('modal-tanggal').textContent =
+                data.tanggal || '-';
+
+            document.getElementById('modal-keterangan').textContent =
+                data.keterangan || '-';
+
+            document.getElementById('form-approve').action =
+                `/admin/absensi/${id}/approve`;
+
+            document.getElementById('form-reject').action =
+                `/admin/absensi/${id}/reject`;
+
+            currentPengajuanStatus = data.status_persetujuan;
+
+            if (currentPengajuanStatus === 'pending') {
+                document.getElementById('main-action-buttons')
+                    .classList.remove('d-none');
+            }
+
+        })
+
+        .catch(error => {
+
+            console.error(error);
+
+            document.getElementById('modal-nama').textContent = '-';
+            document.getElementById('modal-tanggal').textContent = '-';
+            document.getElementById('modal-keterangan').textContent =
+                'Gagal memuat data detail pengajuan.';
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal Memuat Data',
+                text: 'Tidak dapat mengambil detail pengajuan.',
+                confirmButtonColor: '#dc3545'
+            });
+
+        });
+
+    }
+
+
+    // FORM PENOLAKAN
+    function toggleRejectForm(show) {
+
+        const formArea = document.getElementById('reject-form-area');
+        const mainButtons = document.getElementById('main-action-buttons');
+
+        if (show) {
+
+            if (currentPengajuanStatus !== 'pending') return;
+
+            formArea.classList.remove('d-none');
+            mainButtons.classList.add('d-none');
+
+            document.getElementById('catatan_admin').focus();
+
+        } else {
+
+            formArea.classList.add('d-none');
+
+            if (currentPengajuanStatus === 'pending') {
+                mainButtons.classList.remove('d-none');
+            }
+
+            document.getElementById('catatan_admin').value = '';
+
         }
-    </script>
-@endsection
+
+    }
+
+
+    // KONFIRMASI SETUJUI
+    function confirmApprove() {
+
+        if (currentPengajuanStatus !== 'pending') return;
+
+        Swal.fire({
+            title: 'Setujui Pengajuan?',
+            text: 'Pengajuan absensi guru akan disetujui.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Setujui',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#198754',
+            cancelButtonColor: '#6c757d',
+            reverseButtons: true
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+                document.getElementById('form-approve').submit();
+            }
+
+        });
+
+    }
+
+
+    // KONFIRMASI TOLAK
+    function confirmReject() {
+
+        if (currentPengajuanStatus !== 'pending') return;
+
+        const catatan = document.getElementById('catatan_admin').value.trim();
+
+        if (!catatan) {
+
+            Swal.fire({
+                icon: 'warning',
+                title: 'Catatan Wajib Diisi',
+                text: 'Masukkan alasan penolakan terlebih dahulu.',
+                confirmButtonColor: '#198754'
+            });
+
+            return;
+        }
+
+        Swal.fire({
+            title: 'Tolak Pengajuan?',
+            text: 'Pengajuan akan ditolak dengan alasan yang diberikan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Tolak',
+            cancelButtonText: 'Periksa Kembali',
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            reverseButtons: true
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+                document.getElementById('form-reject').submit();
+            }
+
+        });
+
+    }
+
+</script>
+
+@endpush

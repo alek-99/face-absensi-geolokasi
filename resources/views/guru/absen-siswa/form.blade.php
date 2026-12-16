@@ -1,170 +1,345 @@
+
 @extends('layouts.guru')
+
 @section('page_title', 'Form Absen Siswa')
 @section('title', 'Form Absen Siswa')
 
 @section('content')
-<div class="min-h-screen bg-slate-50/60 pb-44 md:pb-16 text-slate-800 relative">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <!-- Header Section -->
-    <div class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-900/10 rounded-b-3xl md:rounded-2xl md:mt-4 max-w-7xl mx-auto px-4 py-6 sm:p-8">
-        <div class="flex flex-col gap-4">
-            <!-- Nav Back -->
-            <div>
-                <a href="{{ route('guru.absen-siswa.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-100 hover:text-white bg-white/10 hover:bg-white/20 backdrop-blur-md px-3.5 py-2 rounded-xl transition-all border border-white/10 active:scale-95">
-                    <i class="fas fa-arrow-left"></i> Kembali ke Daftar Jadwal
-                </a>
-            </div>
+<meta name="csrf-token" content="{{ csrf_token() }}">
 
-            <!-- Subject & Class Info -->
-            <div class="space-y-2">
-                <h1 class="text-lg xs:text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2 break-words" id="titleMapel">
-                    <span class="inline-block h-7 sm:h-9 w-full max-w-xs bg-white/20 rounded-xl animate-pulse"></span>
-                </h1>
-                <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-emerald-50" id="subtitleInfo">
-                    <span class="inline-block h-6 w-24 bg-white/15 rounded-lg animate-pulse"></span>
-                    <span class="inline-block h-6 w-32 bg-white/15 rounded-lg animate-pulse"></span>
-                    <span class="inline-block h-6 w-40 bg-white/15 rounded-lg animate-pulse"></span>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="container-fluid">
 
-    <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-6">
+    {{-- HEADER --}}
+    <div class="row mb-3 mt-3">
+        <div class="col-12">
+            <div class="card card-primary card-outline shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
 
-        <!-- Alert Notification -->
-        <div id="alertBox" class="hidden mb-6 p-4 rounded-2xl text-sm flex items-start justify-between border shadow-sm transition-all">
-            <div class="flex items-start gap-3">
-                <i id="alertIcon" class="fas text-lg mt-0.5 shrink-0"></i>
-                <div>
-                    <span id="alertMessage" class="leading-relaxed font-medium"></span>
-                </div>
-            </div>
-            <button type="button" onclick="hideAlert()" class="text-slate-400 hover:text-slate-600 p-1 shrink-0">
-                <i class="fas fa-xmark text-base"></i>
-            </button>
-        </div>
+                        <div>
+                            <a href="{{ route('guru.absen-siswa.index') }}"
+                               class="btn btn-default btn-sm mb-3">
+                                <i class="fas fa-arrow-left mr-1"></i>
+                                Kembali ke Daftar Jadwal
+                            </a>
 
-        <form id="formAbsen" onsubmit="simpanAbsen(event)">
+                            <h4 class="font-weight-bold mb-2" id="titleMapel">
+                                <span class="spinner-border spinner-border-sm text-primary mr-2"></span>
+                                Memuat Mata Pelajaran...
+                            </h4>
 
-            <!-- Quick Actions Toolbar -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm mb-4">
-                <div class="flex items-center gap-2.5">
-                    <span class="relative flex h-3 w-3">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                    </span>
-                    <span class="text-sm font-bold text-slate-700">Daftar Kehadiran Siswa</span>
-                    <span id="jumlahSiswa" class="text-xs font-semibold text-slate-400"></span>
-                </div>
-
-                <button type="button" onclick="setSemuaHadir()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80 rounded-xl transition-all border border-emerald-200/80 active:scale-95 cursor-pointer shadow-sm">
-                    <i class="fas fa-check-double text-emerald-600"></i> Set Semua Hadir
-                </button>
-            </div>
-
-            <!-- Table / List Card -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden mb-6">
-
-                <!-- Header Grid (Desktop Only) -->
-                <div class="hidden md:grid md:grid-cols-[2.5rem_minmax(180px,1fr)_auto_minmax(180px,1fr)] md:gap-4 md:items-center bg-slate-50/80 border-b border-slate-200/80 text-xs uppercase tracking-wider text-slate-500 font-bold py-4 px-4">
-                    <div class="text-center">#</div>
-                    <div>Nama Siswa</div>
-                    <div class="text-center">Status Kehadiran</div>
-                    <div>Keterangan</div>
-                </div>
-
-                <!-- Skeleton Loader State -->
-                <div id="siswaList" class="divide-y divide-slate-100 text-sm">
-                    @for ($i = 0; $i < 4; $i++)
-                    <div class="p-4 md:py-4 md:px-4 md:grid md:grid-cols-[2.5rem_minmax(180px,1fr)_auto_minmax(180px,1fr)] md:gap-4 md:items-center animate-pulse">
-                        <div class="hidden md:block h-4 w-4 bg-slate-200 rounded mx-auto"></div>
-                        <div class="mb-3 md:mb-0">
-                            <div class="h-4 w-40 bg-slate-200 rounded mb-1.5"></div>
-                            <div class="h-3 w-24 bg-slate-100 rounded"></div>
-                        </div>
-                        <div class="mb-3 md:mb-0">
-                            <div class="grid grid-cols-4 md:inline-flex gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-100 md:w-auto">
-                                <div class="h-8 md:h-7 md:w-14 bg-slate-200 rounded-lg"></div>
-                                <div class="h-8 md:h-7 md:w-12 bg-slate-200 rounded-lg"></div>
-                                <div class="h-8 md:h-7 md:w-12 bg-slate-200 rounded-lg"></div>
-                                <div class="h-8 md:h-7 md:w-12 bg-slate-200 rounded-lg"></div>
+                            <div class="d-flex flex-wrap" id="subtitleInfo">
+                                <span class="badge badge-light border p-2 mr-2 mb-1">
+                                    <i class="fas fa-spinner fa-spin mr-1"></i>
+                                    Memuat informasi kelas...
+                                </span>
                             </div>
                         </div>
-                        <div class="h-8 w-full bg-slate-100 rounded-xl"></div>
+
+                        <div class="text-md-right mt-3 mt-md-0">
+                            <span class="badge badge-primary p-2">
+                                <i class="fas fa-clipboard-check mr-1"></i>
+                                FORM PRESENSI
+                            </span>
+                        </div>
+
                     </div>
-                    @endfor
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    {{-- ALERT --}}
+    <div id="alertBox" class="alert d-none" role="alert">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <i id="alertIcon" class="fas fa-info-circle fa-lg mr-3"></i>
+                <span id="alertMessage"></span>
+            </div>
+
+            <button type="button"
+                    class="close"
+                    onclick="hideAlert()"
+                    aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </div>
+
+
+    <form id="formAbsen" onsubmit="simpanAbsen(event)">
+
+        {{-- INFORMASI DAN TOOLBAR --}}
+        <div class="row">
+
+            <div class="col-md-8">
+                <div class="info-box shadow-sm">
+                    <span class="info-box-icon bg-primary">
+                        <i class="fas fa-users"></i>
+                    </span>
+
+                    <div class="info-box-content">
+                        <span class="info-box-text">Jumlah Siswa</span>
+                        <span class="info-box-number" id="jumlahSiswa">
+                            Memuat data...
+                        </span>
+                        <small class="text-muted">
+                            Total siswa pada kelas yang dipilih
+                        </small>
+                    </div>
                 </div>
             </div>
 
-            <!-- Floating Action Button (Compact & Interactive Right Dock) -->
-            <div class="fixed bottom-20 right-4 sm:right-6 md:bottom-6 md:right-8 z-[9999]">
-                <button type="submit" id="btnSimpan" disabled
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-900/20 border border-emerald-400/30 ring-2 ring-emerald-500/20 hover:ring-emerald-400/50 hover:shadow-emerald-600/30 active:scale-95 transition-all duration-200 cursor-pointer backdrop-blur-md">
-                    <i class="fas fa-floppy-disk text-sm"></i>
-                    <span>Simpan Absensi</span>
-                </button>
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <h6 class="font-weight-bold mb-1">
+                                    <i class="fas fa-check-double text-dark mr-1"></i>
+                                    Tindakan Cepat
+                                </h6>
+                                <small class="text-muted">
+                                    Atur seluruh siswa menjadi hadir.
+                                </small>
+                            </div>
+
+                            <button type="button"
+                                    onclick="setSemuaHadir()"
+                                    class="btn btn-success btn-sm">
+                                <i class="fas fa-check mr-1"></i>
+                                Semua Hadir
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-        </form>
-    </div>
+        </div>
+
+
+        {{-- CARD DAFTAR SISWA --}}
+        <div class="card card-primary card-outline shadow-sm">
+
+            <div class="card-header">
+                <h3 class="card-title font-weight-bold">
+                    <i class="fas fa-clipboard-list text-primary mr-2"></i>
+                    Daftar Kehadiran Siswa
+                </h3>
+
+                <div class="card-tools">
+                    <span class="badge badge-primary">
+                        Presensi Siswa
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+
+                {{-- DAFTAR SISWA --}}
+                <div id="siswaList">
+
+                    @for ($i = 0; $i < 4; $i++)
+                        <div class="p-3 border-bottom">
+                            <div class="row align-items-center">
+                                <div class="col-md-3 mb-2 mb-md-0">
+                                    <div class="placeholder-glow">
+                                        <span class="placeholder col-8 bg-secondary"></span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 mb-2 mb-md-0">
+                                    <div class="placeholder-glow">
+                                        <span class="placeholder col-10 bg-secondary"></span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-5">
+                                    <div class="placeholder-glow">
+                                        <span class="placeholder col-12 bg-secondary"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endfor
+
+                </div>
+
+            </div>
+
+            <div class="card-footer bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center">
+                    <small class="text-muted mb-2 mb-md-0">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Pastikan status kehadiran setiap siswa sudah benar.
+                    </small>
+
+                    <small class="text-muted">
+                        <span class="text-success font-weight-bold">Hadir</span> |
+                        <span class="text-warning font-weight-bold">Izin</span> |
+                        <span class="text-primary font-weight-bold">Sakit</span> |
+                        <span class="text-danger font-weight-bold">Alfa</span>
+                    </small>
+                </div>
+            </div>
+
+        </div>
+
+
+        {{-- TOMBOL SIMPAN --}}
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center">
+
+                            <div class="mb-3 mb-sm-0">
+                                <h6 class="font-weight-bold mb-1">
+                                    <i class="fas fa-save text-primary mr-1"></i>
+                                    Simpan Data Kehadiran
+                                </h6>
+                                <small class="text-muted">
+                                    Periksa kembali data sebelum menyimpan.
+                                </small>
+                            </div>
+
+                            <button type="submit"
+                                    id="btnSimpan"
+                                    class="btn btn-primary px-4"
+                                    disabled>
+                                <i class="fas fa-save mr-2"></i>
+                                Simpan Absensi
+                            </button>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </form>
+
 </div>
 
+
 <script>
+
 const jadwalId = {{ $jadwal->id }};
+
 const urlParams = new URLSearchParams(window.location.search);
+
 const tanggalParam = urlParams.get('tanggal') || '{{ date("Y-m-d") }}';
+
 
 document.addEventListener('DOMContentLoaded', () => {
     fetchDaftarSiswa();
 });
 
+
+/* =====================================
+   ESCAPE HTML
+===================================== */
+
 function escapeHTML(str) {
+
     if (str === null || str === undefined) return '';
+
     return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+
 }
+
+
+/* =====================================
+   ALERT
+===================================== */
 
 function showAlert(type, msg) {
+
     const box = document.getElementById('alertBox');
+
     const icon = document.getElementById('alertIcon');
 
-    box.className = `mb-6 p-4 rounded-2xl text-sm flex items-start justify-between border shadow-sm transition-all ${
-        type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
-        type === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800' :
-        'bg-rose-50 border-rose-200 text-rose-800'
-    }`;
+    const config = {
 
-    icon.className = `fas mt-0.5 ${
-        type === 'success' ? 'fa-circle-check text-emerald-600' :
-        type === 'warning' ? 'fa-triangle-exclamation text-amber-600' :
-        'fa-circle-xmark text-rose-600'
-    }`;
+        success: {
+            class: 'alert-success',
+            icon: 'fa-check-circle'
+        },
+
+        warning: {
+            class: 'alert-warning',
+            icon: 'fa-exclamation-triangle'
+        },
+
+        danger: {
+            class: 'alert-danger',
+            icon: 'fa-times-circle'
+        }
+
+    };
+
+    const selected = config[type] || config.danger;
+
+    box.className = `alert ${selected.class}`;
+
+    icon.className = `fas ${selected.icon} fa-lg mr-3`;
 
     document.getElementById('alertMessage').innerText = msg;
-    box.classList.remove('hidden');
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    box.classList.remove('d-none');
+
+    box.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+    });
+
 }
+
 
 function hideAlert() {
-    document.getElementById('alertBox').classList.add('hidden');
+
+    document.getElementById('alertBox').classList.add('d-none');
+
 }
 
+
+/* =====================================
+   FETCH DATA SISWA
+===================================== */
+
 async function fetchDaftarSiswa() {
+
+    const container = document.getElementById('siswaList');
+
+    const btn = document.getElementById('btnSimpan');
+
+    btn.disabled = true;
+
     try {
-        const response = await fetch(`{{ route('guru.absen-siswa.api.daftar-siswa', ':id') }}`.replace(':id', jadwalId) + `?tanggal=${encodeURIComponent(tanggalParam)}`, {
-            method: 'GET',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+
+        const response = await fetch(
+            `{{ route('guru.absen-siswa.api.daftar-siswa', ':id') }}`
+                .replace(':id', jadwalId) +
+            `?tanggal=${encodeURIComponent(tanggalParam)}`,
+            {
+                method: 'GET',
+
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document
+                        .querySelector('meta[name="csrf-token"]')
+                        .getAttribute('content')
+                }
             }
-        });
+        );
 
         const result = await response.json();
 
@@ -173,204 +348,514 @@ async function fetchDaftarSiswa() {
         }
 
         renderForm(result.data);
+
     } catch (err) {
+
         showAlert('danger', err.message);
-        document.getElementById('siswaList').innerHTML =
-            `<div class="p-6 text-center text-rose-500 font-medium"><i class="fas fa-exclamation-circle me-1"></i> ${escapeHTML(err.message)}</div>`;
+
+        container.innerHTML = `
+            <div class="text-center p-5">
+                <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                <h5 class="font-weight-bold">Gagal Memuat Data Siswa</h5>
+                <p class="text-muted mb-3">${escapeHTML(err.message)}</p>
+
+                <button type="button"
+                        class="btn btn-outline-success btn-sm"
+                        onclick="fetchDaftarSiswa()">
+                    <i class="fas fa-sync-alt mr-1"></i>
+                    Coba Lagi
+                </button>
+            </div>
+        `;
+
     }
+
 }
 
+
+/* =====================================
+   RENDER FORM
+===================================== */
+
 function renderForm(data) {
+
     const info = data.jadwal;
-    document.getElementById('titleMapel').innerHTML = `<i class="fas fa-book-open text-emerald-300 me-1"></i> ${escapeHTML(info.nama_mapel)}`;
-    document.getElementById('subtitleInfo').innerHTML = `
-        <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-md"><i class="fas fa-door-open text-emerald-300"></i> ${escapeHTML(info.nama_kelas)}</span>
-        <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-md"><i class="far fa-clock text-emerald-300"></i> ${escapeHTML(info.jam_masuk)} - ${escapeHTML(info.jam_pulang)}</span>
-        <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-md"><i class="far fa-calendar text-emerald-300"></i> ${escapeHTML(data.tanggal)} (${escapeHTML(info.hari)})</span>
+
+    document.getElementById('titleMapel').innerHTML = `
+        <i class="fas fa-book-open text-success mr-2"></i>
+        ${escapeHTML(info.nama_mapel)}
     `;
 
+    document.getElementById('subtitleInfo').innerHTML = `
+
+        <span class="badge badge-light border p-2 mr-2 mb-1">
+            <i class="fas fa-door-open text-success mr-1"></i>
+            ${escapeHTML(info.nama_kelas)}
+        </span>
+
+        <span class="badge badge-light border p-2 mr-2 mb-1">
+            <i class="far fa-clock text-success mr-1"></i>
+            ${escapeHTML(info.jam_masuk)} - ${escapeHTML(info.jam_pulang)}
+        </span>
+
+        <span class="badge badge-light border p-2 mr-2 mb-1">
+            <i class="far fa-calendar text-success mr-1"></i>
+            ${escapeHTML(data.tanggal)} (${escapeHTML(info.hari)})
+        </span>
+
+    `;
+
+
     const listSiswa = data.siswa || [];
+
     const container = document.getElementById('siswaList');
 
     if (listSiswa.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-slate-400 font-medium">Tidak ada siswa terdaftar di kelas ini.</div>`;
+
+        container.innerHTML = `
+            <div class="text-center p-5">
+                <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+
+                <h5 class="font-weight-bold">Tidak Ada Siswa</h5>
+
+                <p class="text-muted mb-0">
+                    Belum ada siswa terdaftar di kelas ini.
+                </p>
+            </div>
+        `;
+
+        document.getElementById('jumlahSiswa').innerText = '0 siswa';
+
+        document.getElementById('btnSimpan').disabled = true;
+
         return;
+
     }
 
-    document.getElementById('jumlahSiswa').innerText = `(${listSiswa.length} siswa)`;
 
-    const statuses = data.status_valid || ['Hadir', 'Izin', 'Sakit', 'Alfa'];
+    document.getElementById('jumlahSiswa').innerText =
+        `${listSiswa.length} siswa`;
 
-    const statusColors = {
-        'Hadir': 'peer-checked:bg-emerald-600 peer-checked:text-white hover:bg-emerald-50 text-emerald-700 border-emerald-200',
-        'Izin':  'peer-checked:bg-amber-500 peer-checked:text-white hover:bg-amber-50 text-amber-700 border-amber-200',
-        'Sakit': 'peer-checked:bg-sky-500 peer-checked:text-white hover:bg-sky-50 text-sky-700 border-sky-200',
-        'Alfa':  'peer-checked:bg-rose-600 peer-checked:text-white hover:bg-rose-50 text-rose-700 border-rose-200'
+
+    const statuses = data.status_valid ||
+        ['Hadir', 'Izin', 'Sakit', 'Alfa'];
+
+
+    const statusConfig = {
+
+        'Hadir': {
+            color: 'success',
+            icon: 'fa-check-circle'
+        },
+
+        'Izin': {
+            color: 'warning',
+            icon: 'fa-envelope'
+        },
+
+        'Sakit': {
+            color: 'primary',
+            icon: 'fa-heartbeat'
+        },
+
+        'Alfa': {
+            color: 'danger',
+            icon: 'fa-times-circle'
+        }
+
     };
+
 
     let html = '';
 
+
     listSiswa.forEach((s, idx) => {
-        const isReqKeterangan = (s.status === 'Izin' || s.status === 'Sakit');
-        const reqKeteranganAttr = isReqKeterangan ? '' : 'disabled';
+
+        const isReqKeterangan =
+            s.status === 'Izin' || s.status === 'Sakit';
+
+        const reqKeteranganAttr =
+            isReqKeterangan ? '' : 'disabled';
+
 
         html += `
-            <div class="p-4 md:py-3.5 md:px-4 md:grid md:grid-cols-[2.5rem_minmax(180px,1fr)_auto_minmax(180px,1fr)] md:gap-4 md:items-center hover:bg-slate-50/80 transition-colors">
 
-                <!-- Index Number (desktop only) -->
-                <div class="hidden md:flex items-center justify-center text-slate-400 font-semibold text-xs">${idx + 1}</div>
+            <div class="border-bottom p-3">
 
-                <!-- Student Info -->
-                <div class="mb-3 md:mb-0">
-                    <span class="md:hidden inline-block text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md mb-1">#${idx + 1}</span>
-                    <div class="font-bold text-slate-800 text-sm">${escapeHTML(s.nama)}</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">NISN: ${escapeHTML(s.nisn || '-')}</div>
-                    <input type="hidden" name="kehadiran[${idx}][siswa_id]" value="${s.siswa_id}">
-                </div>
+                <div class="row align-items-center">
 
-                <!-- Status Selector -->
-                <div class="mb-3 md:mb-0">
-                    <div class="grid grid-cols-4 md:inline-flex gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 w-full md:w-auto">
-                        ${statuses.map(st => `
-                            <label class="relative cursor-pointer text-center">
-                                <input type="radio"
-                                    name="kehadiran[${idx}][status]"
-                                    value="${st}"
-                                    ${(s.status === st) ? 'checked' : ''}
-                                    onchange="toggleKeterangan(${idx}, '${st}')"
-                                    class="peer sr-only">
-                                <span class="block md:inline-block w-full md:w-auto px-2 md:px-3 py-2 md:py-1.5 rounded-lg text-xs font-semibold transition-all border border-transparent ${statusColors[st] || 'peer-checked:bg-slate-800 peer-checked:text-white'}">
-                                    ${st}
-                                </span>
-                            </label>
-                        `).join('')}
+                    {{-- IDENTITAS SISWA --}}
+                    <div class="col-lg-3 col-md-12 mb-3 mb-lg-0">
+
+                        <div class="d-flex align-items-center">
+
+                            <div class="bg-light border rounded-circle d-flex align-items-center justify-content-center mr-3"
+                                 style="width:42px;height:42px;min-width:42px;">
+                                <i class="fas fa-user text-success"></i>
+                            </div>
+
+                            <div class="overflow-hidden">
+
+                                <div class="font-weight-bold text-dark">
+                                    ${idx + 1}. ${escapeHTML(s.nama)}
+                                </div>
+
+                                <small class="text-muted">
+                                    NISN: ${escapeHTML(s.nisn || '-')}
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                        <input type="hidden"
+                               name="kehadiran[${idx}][siswa_id]"
+                               value="${escapeHTML(s.siswa_id)}">
+
                     </div>
+
+
+                    {{-- STATUS KEHADIRAN --}}
+                    <div class="col-lg-5 col-md-7 mb-3 mb-md-0">
+
+                        <label class="small text-muted font-weight-bold mb-2">
+                            STATUS KEHADIRAN
+                        </label>
+
+                        <div class="btn-group btn-group-toggle d-flex flex-wrap"
+                             data-toggle="buttons">
+
+                            ${statuses.map(st => {
+
+                                const config = statusConfig[st] || {
+                                    color: 'secondary',
+                                    icon: 'fa-circle'
+                                };
+
+                                const checked = s.status === st;
+
+                                return `
+
+                                    <label class="btn btn-outline-${config.color} btn-sm flex-fill mb-1 mr-1 ${checked ? 'active' : ''}"
+                                           style="min-width:65px;">
+
+                                        <input type="radio"
+                                               autocomplete="off"
+                                               name="kehadiran[${idx}][status]"
+                                               value="${escapeHTML(st)}"
+                                               ${checked ? 'checked' : ''}
+                                               onchange="toggleKeterangan(${idx}, '${escapeHTML(st)}')">
+
+                                        <i class="fas ${config.icon} mr-1"></i>
+                                        ${escapeHTML(st)}
+
+                                    </label>
+
+                                `;
+
+                            }).join('')}
+
+                        </div>
+
+                    </div>
+
+
+                    {{-- KETERANGAN --}}
+                    <div class="col-lg-4 col-md-5">
+
+                        <label class="small text-muted font-weight-bold mb-2">
+                            KETERANGAN
+                        </label>
+
+                        <input type="text"
+                               id="ket_${idx}"
+                               name="kehadiran[${idx}][keterangan]"
+                               value="${escapeHTML(s.keterangan || '')}"
+                               placeholder="Alasan izin / sakit..."
+                               ${reqKeteranganAttr}
+                               class="form-control form-control-sm">
+
+                        <small class="text-danger d-none mt-1"
+                               id="err_ket_${idx}">
+                        </small>
+
+                    </div>
+
                 </div>
 
-                <!-- Keterangan Input -->
-                <div>
-                    <input type="text"
-                        id="ket_${idx}"
-                        name="kehadiran[${idx}][keterangan]"
-                        value="${escapeHTML(s.keterangan || '')}"
-                        placeholder="Catatan/Alasan jika Sakit atau Izin..."
-                        ${reqKeteranganAttr}
-                        class="w-full text-xs px-3 py-2.5 md:py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-300 disabled:border-slate-100 transition-all">
-                    <p class="text-xs text-rose-500 mt-1 hidden" id="err_ket_${idx}"></p>
-                </div>
-            </div>`;
+            </div>
+
+        `;
+
     });
+
 
     container.innerHTML = html;
-    document.getElementById('btnSimpan').removeAttribute('disabled');
+
+    document.getElementById('btnSimpan').disabled = false;
+
 }
+
+
+/* =====================================
+   TOGGLE KETERANGAN
+===================================== */
 
 function toggleKeterangan(idx, status) {
+
     const input = document.getElementById(`ket_${idx}`);
+
     if (!input) return;
 
-    const isRequired = (status === 'Izin' || status === 'Sakit');
+    const isRequired =
+        status === 'Izin' || status === 'Sakit';
+
 
     if (isRequired) {
+
         input.removeAttribute('disabled');
+
+        input.focus();
+
     } else {
+
         input.value = '';
+
         input.setAttribute('disabled', 'true');
-        input.classList.remove('border-rose-500');
+
+        input.classList.remove('is-invalid');
+
     }
 
-    document.getElementById(`err_ket_${idx}`)?.classList.add('hidden');
+
+    const error = document.getElementById(`err_ket_${idx}`);
+
+    error?.classList.add('d-none');
+
 }
+
+
+/* =====================================
+   SET SEMUA HADIR
+===================================== */
 
 function setSemuaHadir() {
-    const allHadirRadios = document.querySelectorAll('input[type="radio"][value="Hadir"]');
+
+    const allHadirRadios = document.querySelectorAll(
+        'input[type="radio"][value="Hadir"]'
+    );
+
     allHadirRadios.forEach(radio => {
+
         radio.checked = true;
+
         radio.dispatchEvent(new Event('change'));
+
+        const label = radio.closest('label');
+
+        if (label) {
+
+            const group = label.parentElement;
+
+            group.querySelectorAll('label').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            label.classList.add('active');
+
+        }
+
     });
+
 }
 
+
+/* =====================================
+   SIMPAN ABSENSI
+===================================== */
+
 async function simpanAbsen(e) {
+
     e.preventDefault();
+
     hideAlert();
 
     const btn = document.getElementById('btnSimpan');
-    btn.setAttribute('disabled', 'true');
-    btn.innerHTML = `<i class="fas fa-circle-notch fa-spin text-sm"></i> <span>Menyimpan...</span>`;
 
-    document.querySelectorAll('.border-rose-500').forEach(el => el.classList.remove('border-rose-500'));
-    document.querySelectorAll('[id^="err_ket_"]').forEach(el => el.classList.add('hidden'));
+    btn.disabled = true;
+
+    btn.innerHTML = `
+        <i class="fas fa-circle-notch fa-spin mr-2"></i>
+        Menyimpan...
+    `;
+
+
+    document.querySelectorAll('.is-invalid').forEach(el => {
+        el.classList.remove('is-invalid');
+    });
+
+    document.querySelectorAll('[id^="err_ket_"]').forEach(el => {
+        el.classList.add('d-none');
+    });
+
 
     const form = document.getElementById('formAbsen');
+
     const formData = new FormData(form);
+
 
     const payload = {
         tanggal: tanggalParam,
         kehadiran: []
     };
 
+
     const tempMap = {};
+
     for (let [key, val] of formData.entries()) {
-        const match = key.match(/^kehadiran\[(\d+)\]\[(\w+)\]$/);
+
+        const match = key.match(
+            /^kehadiran\[(\d+)\]\[(\w+)\]$/
+        );
+
         if (match) {
+
             const idx = match[1];
+
             const field = match[2];
-            if (!tempMap[idx]) tempMap[idx] = {};
+
+            if (!tempMap[idx]) {
+                tempMap[idx] = {};
+            }
+
             tempMap[idx][field] = val;
+
         }
+
     }
+
+
     payload.kehadiran = Object.values(tempMap);
 
+
     try {
-        const response = await fetch(`{{ route('guru.absen-siswa.api.simpan', ':id') }}`.replace(':id', jadwalId), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify(payload)
-        });
+
+        const response = await fetch(
+            `{{ route('guru.absen-siswa.api.simpan', ':id') }}`
+                .replace(':id', jadwalId),
+            {
+                method: 'POST',
+
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document
+                        .querySelector('meta[name="csrf-token"]')
+                        .getAttribute('content')
+                },
+
+                body: JSON.stringify(payload)
+
+            }
+        );
+
 
         const result = await response.json();
 
+
         if (response.status === 422) {
-            showAlert('warning', result.message || 'Harap periksa kembali isian Anda.');
+
+            showAlert(
+                'warning',
+                result.message || 'Harap periksa kembali isian Anda.'
+            );
+
+
             if (result.errors) {
+
                 Object.keys(result.errors).forEach(errKey => {
+
                     const parts = errKey.split('.');
-                    if (parts[0] === 'kehadiran' && parts[2] === 'keterangan') {
+
+                    if (
+                        parts[0] === 'kehadiran' &&
+                        parts[2] === 'keterangan'
+                    ) {
+
                         const idx = parts[1];
-                        const ketInput = document.getElementById(`ket_${idx}`);
-                        const errP = document.getElementById(`err_ket_${idx}`);
+
+                        const ketInput =
+                            document.getElementById(`ket_${idx}`);
+
+                        const errP =
+                            document.getElementById(`err_ket_${idx}`);
+
+
                         if (ketInput && errP) {
-                            ketInput.classList.add('border-rose-500');
-                            errP.innerText = result.errors[errKey][0];
-                            errP.classList.remove('hidden');
-                            ketInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                            ketInput.classList.add('is-invalid');
+
+                            errP.innerText =
+                                result.errors[errKey][0];
+
+                            errP.classList.remove('d-none');
+
+                            ketInput.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'center'
+                            });
+
                         }
+
                     }
+
                 });
+
             }
+
             return;
+
         }
+
 
         if (!response.ok) {
-            throw new Error(result.message || 'Gagal menyimpan absensi.');
+
+            throw new Error(
+                result.message || 'Gagal menyimpan absensi.'
+            );
+
         }
 
+
         showAlert('success', result.message);
+
+
         setTimeout(() => {
-            window.location.href = "{{ route('guru.absen-siswa.index') }}";
+
+            window.location.href =
+                "{{ route('guru.absen-siswa.index') }}";
+
         }, 1200);
 
+
     } catch (err) {
+
         showAlert('danger', err.message);
+
     } finally {
-        btn.removeAttribute('disabled');
-        btn.innerHTML = `<i class="fas fa-floppy-disk text-sm"></i> <span>Simpan Absensi</span>`;
+
+        btn.disabled = false;
+
+        btn.innerHTML = `
+            <i class="fas fa-save mr-2"></i>
+            Simpan Absensi
+        `;
+
     }
+
 }
+
 </script>
+
 @endsection

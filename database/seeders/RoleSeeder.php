@@ -17,6 +17,7 @@ class RoleSeeder extends Seeder
             'email' => 'adminsmkmaulanahasanudin@gmail.com',
             'password' => bcrypt('smkmaulana123'),
             'role' => 'admin',
+            'email_verified_at' => now(),
 
             
         ]);
@@ -25,6 +26,7 @@ class RoleSeeder extends Seeder
             'email' => 'kepseksmkmaulanahasanudin@gmail.com',
             'password' => bcrypt('smkmaulana12345'),
             'role' => 'kepsek',
+            'email_verified_at' => now(),
 
             
         ]);

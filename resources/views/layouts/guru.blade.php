@@ -1,349 +1,848 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="vapid-public-key" content="{{ env('VAPID_PUBLIC_KEY') }}">
+    <meta name="vapid-public-key" content="{{ config('services.webpush.public_key') }}">
 
-    <title>@yield('title', 'SMART FACE ABSENSI SMK')</title>
+    <title>@yield('title', 'SMART FACE ABSENSI SMK') | SIAFI</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- AdminLTE 4 --}}
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.5/dist/css/adminlte.min.css">
+
+    {{-- Bootstrap Icons --}}
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    {{-- Font Awesome 6 (dipakai halaman absensi: fa-solid / fa-regular) --}}
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    {{-- Font --}}
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
     <link rel="icon" href="{{ asset('storage/images/logo.png') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    @vite(['resources/js/app.js', 'resources/js/push-notification.js'])
 
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            background-color: #ecf0f5;
+        }
+
+        /* =================================
+           SIDEBAR
+        ================================= */
+
+        .app-sidebar {
+            background-color: #222d32 !important;
+            border-right: 1px solid #1a2226;
+        }
+
+        .sidebar-brand {
+            background-color: #3c8dbc !important;
+            color: #fff !important;
+            height: 55px;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-brand img {
+            max-height: 32px;
+            background: white;
+            padding: 3px;
+            border-radius: 5px;
+        }
+
+        /* Profil Guru */
+
+        .user-panel {
+            display: flex;
+            align-items: center;
+            padding: 15px 12px;
+            border-bottom: 1px solid #374850;
+            gap: 10px;
+        }
+
+        .user-panel img {
+            width: 38px;
+            height: 38px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+        }
+
+        .user-panel .user-name {
+            color: #fff;
+            font-weight: 600;
+            font-size: 11px;
+        }
+
+        .user-panel .user-status {
+            color: #a5b1b8;
+            font-size: 10px;
+        }
+
+        .user-panel .online-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: #00a65a;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        /* Search */
+
+        .sidebar-search {
+            padding: 10px;
+        }
+
+        .sidebar-search input {
+            background: #374850;
+            color: #fff;
+            border: 1px solid #455a64;
+            border-radius: 3px;
+            font-size: 11px;
+            padding: 9px 10px;
+        }
+
+        .sidebar-search input::placeholder {
+            color: #aab7bd;
+        }
+
+        .sidebar-search input:focus {
+            background: #374850;
+            color: #fff;
+            border-color: #3c8dbc;
+            box-shadow: none;
+        }
+
+        /* Menu */
+
+        .sidebar-heading {
+            color: #8aa4af;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 12px 15px 7px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-menu .nav-link {
+            color: #b8c7ce !important;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 10px 13px;
+            margin: 1px 0;
+            border-radius: 0 !important;
+            transition: .2s;
+        }
+
+        .sidebar-menu .nav-link i {
+            font-size: 13px;
+            width: 20px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .sidebar-menu .nav-link:hover {
+            background-color: #1e282c !important;
+            color: #fff !important;
+        }
+
+        .sidebar-menu .nav-link.active {
+            background-color: #1e282c !important;
+            color: #fff !important;
+            border-left: 3px solid #3c8dbc;
+        }
+
+        .sidebar-menu .nav-link .right {
+            float: right;
+            margin-top: 2px;
+        }
+
+        .sidebar-labels {
+            border-top: 1px solid #374850;
+            margin-top: 10px;
+            padding-top: 5px;
+        }
+
+        .label-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #b8c7ce;
+            font-size: 11px;
+            padding: 9px 15px;
+        }
+
+        .label-circle {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* =================================
+           HEADER
+        ================================= */
+
+        .app-header {
+            background: #fff !important;
+            border-bottom: 1px solid #d2d6de;
+            box-shadow: none !important;
+        }
+
+        .app-header .nav-link {
+            color: #555 !important;
+        }
+
+        .app-header .nav-link:hover {
+            color: #3c8dbc !important;
+        }
+
+        .page-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #444;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        /* =================================
+           CONTENT
+           PENTING: jangan beri z-index pada .app-main / .app-content.
+           z-index membuat stacking context sehingga modal di dalam konten
+           tertutup backdrop Bootstrap (z-index 1050 di <body>).
+        ================================= */
+
+        .app-main {
+            background-color: #ecf0f5;
+            position: relative;
+            min-height: calc(100vh - 55px);
+        }
+
+        .app-content {
+            position: relative;
+        }
+
+        .watermark {
+            position: fixed;
+            top: 50%;
+            left: 58%;
+            transform: translate(-50%, -50%);
+            width: 420px;
+            max-width: 60%;
+            opacity: .035;
+            filter: grayscale(100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Notification */
+
+        .notification-badge {
+            position: absolute;
+            top: 3px;
+            right: 2px;
+            background: #dd4b39;
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            border-radius: 10px;
+            min-width: 16px;
+            height: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Badge */
+
+        .badge-menu {
+            font-size: 9px;
+            padding: 3px 6px;
+        }
+
+        /* Mobile */
+
+        @media (max-width: 767.98px) {
+            .watermark {
+                left: 50%;
+                width: 280px;
+            }
+
+            .app-content {
+                padding: 15px !important;
+            }
+
+            .page-title {
+                font-size: 11px;
+            }
         }
     </style>
+
+    {{-- CSS tambahan dari halaman: @push('styles') <style>...</style> atau <link ...> @endpush --}}
     @stack('styles')
 </head>
 
-<body class="bg-slate-50/80 antialiased text-slate-800 pb-20 lg:pb-0 min-h-full flex flex-col">
+<body class="layout-fixed sidebar-expand-lg">
 
-    <div class="min-h-screen flex flex-col lg:flex-row flex-1">
+<div class="app-wrapper">
 
-        <!-- BACKDROP SIDEBAR (Mobile Overlay) -->
-        <div id="sidebar-backdrop" onclick="toggleSidebar()"
-            class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm lg:hidden transition-opacity duration-300">
-        </div>
+    {{-- =====================================
+         HEADER
+    ====================================== --}}
 
-        <!-- SIDEBAR (Hijau, Full-Bleed Nav Hover/Active) -->
-        <aside id="sidebar"
-            class="fixed inset-y-0 left-0 z-50 flex flex-col w-64 bg-emerald-800 text-white border-r border-emerald-900/20 shadow-xl transition-transform duration-300 ease-in-out -translate-x-full lg:translate-x-0">
-            
-            <!-- Header Sidebar -->
-            <div class="flex items-center justify-between px-5 py-5 border-b border-emerald-700/50 bg-emerald-900/30">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center border border-white/20 shadow-inner">
-                        <img src="{{ asset('storage/images/logo.png') }}" alt="Logo SIAFI" class="w-full h-full object-contain">
-                    </div>
-                    <div>
-                        <span class="text-base font-black tracking-wider text-white uppercase block leading-none">
-                            SIAFI
-                        </span>
-                        <p class="text-[9px] font-bold text-emerald-200 tracking-wider uppercase flex items-center gap-1 mt-1">
-                            <i class="fa-solid fa-face-recognition text-emerald-300"></i> Sistem Absensi Face-ID
-                        </p>
-                    </div>
-                </div>
+    <nav class="app-header navbar navbar-expand bg-body">
 
-                <!-- Tombol Close (Mobile) -->
-                <button onclick="toggleSidebar()" aria-label="Tutup Menu"
-                    class="w-8 h-8 flex items-center justify-center text-emerald-200 rounded-lg hover:bg-emerald-700/50 active:scale-95 transition-all lg:hidden">
-                    <i class="fa-solid fa-xmark text-base"></i>
-                </button>
-            </div>
+        <div class="container-fluid">
 
-            <!-- Navigasi Menu (Full Width / Tanpa Margin Kiri Kanan) -->
-            <nav class="flex-1 py-4 space-y-0.5 overflow-y-auto">
-                <p class="px-5 text-[10px] font-bold text-emerald-300/70 uppercase tracking-widest mb-2">Main Menu</p>
+            {{-- Toggle Sidebar --}}
+            <ul class="navbar-nav">
 
-                <!-- Dashboard -->
-                <a href="{{ route('guru.dashboard') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.dashboard') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-house w-5 text-sm text-center {{ request()->routeIs('guru.dashboard') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Dashboard
-                </a>
-
-                <!-- Akun -->
-                <a href="{{ route('profile.edit') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.profile*') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-user-gear w-5 text-sm text-center {{ request()->routeIs('guru.profile*') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Akun
-                </a>
-
-                <!-- Absensi -->
-                <a href="{{ route('guru.absensi.index') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.absensi.index') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-camera-retro w-5 text-sm text-center {{ request()->routeIs('guru.absensi.index') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Absensi
-                </a>
-
-                <!-- Rekap Absensi -->
-                <a href="{{ route('guru.absensi.riwayat') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.absensi.riwayat') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-clock-rotate-left w-5 text-sm text-center {{ request()->routeIs('guru.absensi.riwayat') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Rekap Absensi
-                </a>
-
-                <!-- Absensi Siswa -->
-                <a href="{{ route('guru.absen-siswa.index') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.absen-siswa*') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-calendar-week w-5 text-sm text-center {{ request()->routeIs('guru.absen-siswa*') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Absensi Siswa
-                </a>
-
-                <!-- Rekap Absensi Siswa -->
-                <a href="{{ route('guru.rekap-absen.index') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.rekap-absen.index') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-clock-rotate-left w-5 text-sm text-center {{ request()->routeIs('guru.rekap-absen.index') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Rekap Absensi Siswa
-                </a>
-
-                <!-- Jadwal Mengajar -->
-                <a href="{{ route('guru.jadwal.index') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.jadwal*') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-calendar-week w-5 text-sm text-center {{ request()->routeIs('guru.jadwal*') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Jadwal Mengajar
-                </a>
-
-                <!-- Face ID -->
-                <a href="{{ route('guru.wajah.halaman') }}"
-                    class="flex items-center gap-3 px-5 py-3 text-xs font-bold transition-all border-l-4 {{ request()->routeIs('guru.wajah*') ? 'bg-emerald-900/80 text-white border-emerald-400 shadow-inner' : 'text-emerald-100/80 hover:bg-emerald-700/60 hover:text-white border-transparent' }}">
-                    <i class="fa-solid fa-user-shield w-5 text-sm text-center {{ request()->routeIs('guru.wajah*') ? 'text-emerald-300' : 'text-emerald-200/70' }}"></i>
-                    Face ID
-                </a>
-
-                <!-- Keluar Aplikasi -->
-                <div class="pt-3 mt-3 border-t border-emerald-700/40">
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit"
-                            class="flex items-center gap-3 px-5 py-3 text-xs font-bold text-rose-200 hover:bg-rose-900/30 hover:text-rose-100 transition-all w-full text-left border-l-4 border-transparent">
-                            <i class="fa-solid fa-arrow-right-from-bracket w-5 text-sm text-center text-rose-300"></i>
-                            Keluar Aplikasi
-                        </button>
-                    </form>
-                </div>
-            </nav>
-
-            <!-- Profil User (Sidebar Footer) -->
-            <div class="flex items-center px-5 py-4 border-t border-emerald-700/50 bg-emerald-900/40">
-                <div class="flex items-center justify-center shrink-0 w-8 h-8 bg-emerald-500 text-white font-bold text-xs rounded-lg shadow-sm border border-emerald-400/30">
-                    {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                </div>
-                <div class="ml-3 overflow-hidden">
-                    <p class="text-xs font-bold text-white truncate leading-tight">{{ Auth::user()->name }}</p>
-                    <p class="text-[10px] text-emerald-200/70 truncate mt-0.5">{{ Auth::user()->email }}</p>
-                </div>
-            </div>
-        </aside>
-
-        <!-- KONTEN UTAMA -->
-        <div class="flex-1 flex flex-col min-w-0 lg:ml-64 relative min-h-screen">
-
-            <!-- TOPBAR -->
-            <header class="bg-white/80 backdrop-blur-md px-4 sm:px-6 py-3 flex items-center justify-between border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
-                <!-- Sisi Kiri Header -->
-                <div class="flex items-center gap-3">
-                    <button onclick="toggleSidebar()" aria-label="Buka Menu"
-                        class="w-9 h-9 flex items-center justify-center text-emerald-800 rounded-xl hover:bg-emerald-50 active:scale-95 lg:hidden transition-all border border-emerald-100">
-                        <i class="fa-solid fa-bars text-base"></i>
-                    </button>
-
-                    <h1 class="text-xs sm:text-sm font-extrabold tracking-wide text-slate-800 uppercase">
-                        @yield('page_title', 'Dashboard')
-                    </h1>
-                </div>
-
-                <!-- Sisi Kanan Header -->
-                <div class="flex items-center gap-1.5 sm:gap-3">
-                    <a href="{{ route('panduan') }}" aria-label="Bantuan"
-                        class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg active:scale-90 transition-all">
-                        <i class="fa-solid fa-circle-question text-base"></i>
+                <li class="nav-item">
+                    <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button">
+                        <i class="bi bi-list fs-4"></i>
                     </a>
+                </li>
 
-                    @php
-                        $unreadCount = \App\Models\NotifikasiGuru::where('guru_id', Auth::user()->guru?->id)
-                            ->whereNull('read_at')
-                            ->count();
-                    @endphp
-                    <a href="{{ route('guru.notifikasi.index') }}" aria-label="Notifikasi"
-                        class="relative w-8 h-8 flex items-center justify-center text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all">
-                        <i class="fa-solid fa-bell text-base"></i>
-                        @if ($unreadCount > 0)
-                            <span class="absolute top-1 right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+                <li class="nav-item d-flex align-items-center ms-2">
+                    <h5 class="page-title">
+                        @yield('page_title', 'Dashboard')
+                    </h5>
+                </li>
+
+            </ul>
+
+            {{-- Header Right --}}
+            <ul class="navbar-nav ms-auto align-items-center">
+
+                {{-- Bantuan --}}
+                <li class="nav-item">
+                    <a href="{{ route('panduan') }}" class="nav-link" title="Bantuan">
+                        <i class="bi bi-question-circle fs-5"></i>
+                    </a>
+                </li>
+
+                <li class="nav-item d-flex align-items-center">
+                    <button type="button" id="enable-push" class="btn btn-outline-primary btn-sm">
+                        Aktifkan Push
+                    </button>
+                    <span id="push-status" class="small text-muted ms-2" aria-live="polite"></span>
+                </li>
+
+                {{-- Notifikasi --}}
+                @php
+                    $unreadCount = \App\Models\NotifikasiGuru::where(
+                        'guru_id',
+                        Auth::user()->guru?->id
+                    )->whereNull('read_at')->count();
+                @endphp
+
+                <li class="nav-item">
+                    <a href="{{ route('guru.notifikasi.index') }}"
+                        class="nav-link position-relative"
+                        title="Notifikasi">
+
+                        <i class="bi bi-bell fs-5"></i>
+
+                        @if($unreadCount > 0)
+                            <span class="notification-badge">
                                 {{ $unreadCount }}
                             </span>
                         @endif
+
                     </a>
+                </li>
 
-                    <div class="h-4 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+                <li class="nav-item d-none d-sm-block">
+                    <span class="text-muted mx-2">|</span>
+                </li>
 
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-slate-700 hidden sm:block">{{ Auth::user()->name }}</span>
-                        <div class="flex items-center justify-center w-7 h-7 bg-emerald-700 rounded-lg text-white font-extrabold text-[11px] shadow-sm">
-                            {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                        </div>
+                {{-- Nama User --}}
+                <li class="nav-item d-flex align-items-center gap-2">
+
+                    <span class="d-none d-sm-inline text-dark fw-semibold"
+                        style="font-size: 11px">
+                        {{ Auth::user()->name }}
+                    </span>
+
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                        style="width:32px;height:32px;font-weight:700;font-size:12px">
+
+                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+
+                    </div>
+
+                </li>
+
+            </ul>
+
+        </div>
+
+    </nav>
+
+
+    {{-- =====================================
+         SIDEBAR
+    ====================================== --}}
+
+    <aside class="app-sidebar shadow" data-bs-theme="dark">
+
+        {{-- Brand --}}
+        <div class="sidebar-brand">
+
+            <a href="{{ route('guru.dashboard') }}"
+                class="brand-link d-flex align-items-center justify-content-center gap-2">
+
+                <img src="{{ asset('storage/images/logo.png') }}"
+                    alt="Logo SIAFI">
+
+                <span class="brand-text fw-bold">
+                    SIAFI
+                </span>
+
+            </a>
+
+        </div>
+
+
+        <div class="sidebar-wrapper">
+
+            {{-- User Panel --}}
+            <div class="user-panel">
+
+                <div>
+                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white fw-bold"
+                        style="width:38px;height:38px;border:2px solid #ddd">
+
+                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+
                     </div>
                 </div>
-            </header>
 
-            <!-- AREA KONTEN DENGAN WATERMARK OVERLAY -->
-            <div class="relative flex-1 flex flex-col">
-                <!-- Watermark Logo Overlay -->
-                <div class="fixed inset-0 lg:left-64 top-14 pointer-events-none z-0 flex items-center justify-center overflow-hidden">
-                    <img src="{{ asset('storage/images/logo.png') }}" 
-                         alt="Watermark Logo" 
-                         class="w-[280px] sm:w-[420px] md:w-[500px] object-contain opacity-[0.035] filter grayscale select-none">
+                <div class="overflow-hidden">
+
+                    <div class="user-name text-truncate">
+                        {{ Auth::user()->name }}
+                    </div>
+
+                    <div class="user-status">
+                        <span class="online-dot"></span>
+                        Online
+                    </div>
+
                 </div>
 
-                <!-- Konten Halaman Sebenarnya -->
-                <main class="p-4 sm:p-6 flex-1 relative z-10">
-                    @yield('content')
-                </main>
             </div>
+
+
+            {{-- Search Menu --}}
+            <div class="sidebar-search">
+
+                <input type="text"
+                    id="sidebarSearch"
+                    class="form-control"
+                    placeholder="Search...">
+
+            </div>
+
+
+            {{-- Navigation --}}
+            <nav class="mt-1">
+
+                <div class="sidebar-heading">
+                    Main Navigation
+                </div>
+
+                <ul class="nav sidebar-menu flex-column"
+                    data-lte-toggle="treeview"
+                    role="menu"
+                    data-accordion="false">
+
+                    {{-- Dashboard --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.dashboard') }}"
+                            class="nav-link {{ request()->routeIs('guru.dashboard') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-speedometer2"></i>
+
+                            <p>Dashboard</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Akun --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('profile.edit') }}"
+                            class="nav-link {{ request()->routeIs('profile.edit') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-person-gear"></i>
+
+                            <p>Akun</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Absensi --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.absensi.index') }}"
+                            class="nav-link {{ request()->routeIs('guru.absensi.index') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-camera"></i>
+
+                            <p>Absensi</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Riwayat Absensi --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.absensi.riwayat') }}"
+                            class="nav-link {{ request()->routeIs('guru.absensi.riwayat') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-clock-history"></i>
+
+                            <p>Rekap Absensi</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Absensi Siswa --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.absen-siswa.index') }}"
+                            class="nav-link {{ request()->routeIs('guru.absen-siswa.*') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-calendar-check"></i>
+
+                            <p>Absensi Siswa</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Rekap Absensi Siswa --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.rekap-absen.index') }}"
+                            class="nav-link {{ request()->routeIs('guru.rekap-absen.*') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-journal-check"></i>
+
+                            <p>Rekap Absensi Siswa</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Jadwal --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.jadwal.index') }}"
+                            class="nav-link {{ request()->routeIs('guru.jadwal.*') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-calendar-week"></i>
+
+                            <p>Jadwal Mengajar</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Face ID --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.wajah.halaman') }}"
+                            class="nav-link {{ request()->routeIs('guru.wajah.*') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-person-bounding-box"></i>
+
+                            <p>Face ID</p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Notifikasi --}}
+                    <li class="nav-item">
+
+                        <a href="{{ route('guru.notifikasi.index') }}"
+                            class="nav-link {{ request()->routeIs('guru.notifikasi.*') ? 'active' : '' }}">
+
+                            <i class="nav-icon bi bi-bell"></i>
+
+                            <p>
+                                Notifikasi
+
+                                @if($unreadCount > 0)
+                                    <span class="badge bg-danger badge-menu ms-2">
+                                        {{ $unreadCount }}
+                                    </span>
+                                @endif
+                            </p>
+
+                        </a>
+
+                    </li>
+
+
+                    {{-- Logout --}}
+                    <li class="nav-header sidebar-heading">
+                        ACCOUNT
+                    </li>
+
+                    <li class="nav-item">
+
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+
+                            <button type="submit"
+                                class="nav-link w-100 text-start border-0 bg-transparent">
+
+                                <i class="nav-icon bi bi-box-arrow-right text-danger"></i>
+
+                                <p class="text-danger">
+                                    Keluar Aplikasi
+                                </p>
+
+                            </button>
+
+                        </form>
+
+                    </li>
+
+                </ul>
+
+
+                {{-- Labels --}}
+                <div class="sidebar-labels">
+
+                    <div class="sidebar-heading">
+                        Labels
+                    </div>
+
+                    <div class="label-item">
+                        <span class="label-circle bg-danger"></span>
+                        Important
+                    </div>
+
+                    <div class="label-item">
+                        <span class="label-circle bg-warning"></span>
+                        Warning
+                    </div>
+
+                    <div class="label-item">
+                        <span class="label-circle bg-info"></span>
+                        Information
+                    </div>
+
+                </div>
+
+            </nav>
+
         </div>
-    </div>
 
-    <!-- BOTTOM NAVBAR (Khusus Mobile) -->
-    <div class="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 bg-gradient-to-t from-slate-100 via-slate-100/80 to-transparent pointer-events-none">
-        <nav class="pointer-events-auto max-w-md mx-auto bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/80 flex items-center justify-around py-2 px-1">
-            
-            <a href="{{ route('guru.dashboard') }}"
-                class="flex flex-col items-center justify-center w-12 h-10 rounded-xl transition-all {{ request()->routeIs('guru.dashboard') ? 'text-emerald-700 font-extrabold' : 'text-slate-400 hover:text-slate-600' }}">
-                <i class="fa-solid fa-house text-base"></i>
-                <span class="text-[9px] mt-0.5">Home</span>
-            </a>
+    </aside>
 
-            <a href="{{ route('guru.jadwal.index') }}"
-                class="flex flex-col items-center justify-center w-12 h-10 rounded-xl transition-all {{ request()->routeIs('guru.jadwal*') ? 'text-emerald-700 font-extrabold' : 'text-slate-400 hover:text-slate-600' }}">
-                <i class="fa-solid fa-calendar-week text-base"></i>
-                <span class="text-[9px] mt-0.5">Jadwal</span>
-            </a>
 
-            <!-- Floating Action Button (Absen) -->
-            <a href="{{ route('guru.absensi.index') }}"
-                class="flex flex-col items-center justify-center w-12 h-12 rounded-2xl transition-all -translate-y-3 {{ request()->routeIs('guru.absensi.index') ? 'text-white bg-emerald-600 shadow-md shadow-emerald-200 ring-4 ring-white' : 'text-white bg-emerald-900 shadow-md ring-4 ring-white' }}">
-                <i class="fa-solid fa-face-recognition text-lg"></i>
-                <span class="text-[8px] font-bold uppercase tracking-tight">Absen</span>
-            </a>
+    {{-- =====================================
+         MAIN CONTENT
+    ====================================== --}}
 
-            <a href="{{ route('guru.absensi.riwayat') }}"
-                class="flex flex-col items-center justify-center w-12 h-10 rounded-xl transition-all {{ request()->routeIs('guru.absensi.riwayat') ? 'text-emerald-700 font-extrabold' : 'text-slate-400 hover:text-slate-600' }}">
-                <i class="fa-solid fa-clock-rotate-left text-base"></i>
-                <span class="text-[9px] mt-0.5">Riwayat</span>
-            </a>
+    <main class="app-main">
 
-            <a href="#" onclick="event.preventDefault(); document.getElementById('logout-form-mobile').submit();"
-                class="flex flex-col items-center justify-center w-12 h-10 rounded-xl text-rose-500 hover:text-rose-700 transition-all">
-                <i class="fa-solid fa-arrow-right-from-bracket text-base"></i>
-                <span class="text-[9px] mt-0.5">Keluar</span>
-            </a>
+        {{-- Watermark --}}
+        <img src="{{ asset('storage/images/logo.png') }}"
+            alt="Watermark"
+            class="watermark">
 
-            <form id="logout-form-mobile" action="{{ route('logout') }}" method="POST" class="hidden">
-                @csrf
-            </form>
-        </nav>
-    </div>
+        <div class="app-content">
 
-    <!-- SCRIPT INTERAKSI SIDEBAR & WEB PUSH REGISTRATION -->
-  <script>
-    function toggleSidebar() {
-        const sidebar = document.getElementById('sidebar');
-        const backdrop = document.getElementById('sidebar-backdrop');
+            <div class="container-fluid">
 
-        sidebar.classList.toggle('-translate-x-full');
-        backdrop.classList.toggle('hidden');
-    }
+                @yield('content')
 
-    // SCRIPT REGISTRASI WEB PUSH SUBSCRIPTION
-    document.addEventListener("DOMContentLoaded", async () => {
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            </div>
+
+        </div>
+
+    </main>
+
+
+    {{-- FOOTER --}}
+    <footer class="app-footer bg-white">
+
+        <div class="float-end d-none d-sm-inline">
+            <b>SIAFI</b> - Sistem Absensi Face-ID
+        </div>
+
+        <strong>
+            Copyright &copy; {{ date('Y') }} SIAFI.
+        </strong>
+
+        All rights reserved.
+
+    </footer>
+
+</div>{{-- /.app-wrapper --}}
+
+
+{{-- =====================================
+     OVERLAY GLOBAL (di luar .app-wrapper)
+     Cara pakai di halaman mana pun:
+
+         @push('modals')
+             <div class="modal fade" id="modal-contoh" tabindex="-1"> ... </div>
+         @endpush
+
+     Modal yang ditulis langsung di dalam @section('content') juga aman,
+     karena dipindahkan otomatis ke <body> oleh script di bawah.
+====================================== --}}
+
+@stack('modals')
+
+
+{{-- Pindahkan modal / offcanvas / toast-container dari dalam konten ke <body>
+     SEBELUM script lain berjalan, supaya tidak terkurung stacking context
+     (.app-wrapper, .app-main, dsb.) dan selalu berada di atas backdrop. --}}
+<script>
+    (function () {
+        document
+            .querySelectorAll('.app-wrapper .modal, .app-wrapper .offcanvas, .app-wrapper .toast-container')
+            .forEach(function (el) { document.body.appendChild(el); });
+    })();
+</script>
+
+
+{{-- =====================================
+     JAVASCRIPT
+     Urutan: Bootstrap (sekali saja) -> AdminLTE -> script halaman
+====================================== --}}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@4.10.5/dist/js/adminlte.min.js"></script>
+
+
+{{-- =====================================
+     SEARCH SIDEBAR
+====================================== --}}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const searchInput = document.getElementById('sidebarSearch');
+
+        if (searchInput) {
+
+            searchInput.addEventListener('input', function () {
+
+                const keyword = this.value.toLowerCase();
+
+                document.querySelectorAll('.sidebar-menu > .nav-item').forEach(item => {
+
+                    const text = item.innerText.toLowerCase();
+
+                    item.style.display = text.includes(keyword) ? '' : 'none';
+
+                });
+
+            });
+
+        }
+
+    });
+</script>
+
+
+{{-- =====================================
+     FIREBASE CLOUD MESSAGING (FCM)
+     Registrasi ditangani oleh resources/js/push-notification.js.
+     Jangan membuat PushSubscription secara manual di layout ini.
+====================================== --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const button = document.getElementById('enable-push');
+        const status = document.getElementById('push-status');
+
+        if (!button) return;
+
+        const setStatus = function (message) {
+            if (status) status.textContent = message;
+        };
+
+        if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+            button.disabled = true;
+            setStatus('Browser ini belum mendukung notifikasi.');
             return;
         }
 
-        try {
-            // 1. Register Service Worker
-            const registration = await navigator.serviceWorker.register('/sw.js');
+        // Fungsi ini diekspos oleh resources/js/push-notification.js.
+        if (typeof window.registerGuruPush !== 'function') {
+            button.disabled = true;
+            setStatus('Modul notifikasi belum termuat. Muat ulang halaman.');
+            console.error(
+                '[SIAFI PUSH] window.registerGuruPush tidak ditemukan. ' +
+                'Pastikan push-notification.js mengekspos fungsi tersebut.'
+            );
+            return;
+        }
 
-            // 2. Minta Izin Notifikasi
-            const permission = await Notification.requestPermission();
-            if (permission !== 'granted') {
-                return;
+        button.addEventListener('click', async function () {
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Mengaktifkan...';
+            setStatus('Meminta izin dan mendaftarkan perangkat...');
+
+            try {
+                console.info('[SIAFI PUSH] Tombol aktivasi ditekan.');
+
+                const result = await window.registerGuruPush();
+
+                button.textContent = 'Push Aktif';
+                setStatus('Notifikasi berhasil diaktifkan pada perangkat ini.');
+                console.info('[SIAFI PUSH] Registrasi selesai.', result || {});
+            } catch (error) {
+                console.error('[SIAFI PUSH] Gagal mengaktifkan notifikasi:', error);
+                button.disabled = false;
+                button.textContent = originalText || 'Aktifkan Push';
+                setStatus(error?.message || 'Gagal mengaktifkan notifikasi push.');
             }
+        });
 
-            // 3. Ambil VAPID Public Key dari Meta Tag
-            const vapidMeta = document.querySelector('meta[name="vapid-public-key"]');
-            const vapidPublicKey = vapidMeta ? vapidMeta.getAttribute('content') : null;
-
-            if (!vapidPublicKey) {
-                console.error('Push Subscription Gagal: VAPID_PUBLIC_KEY belum di-set di meta tag/env');
-                return;
-            }
-
-            // 4. Lakukan Subscribe
-            let subscription = await registration.pushManager.getSubscription();
-            if (!subscription) {
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
-                });
-            }
-
-            // 5. Format Payload Subscription
-            const subData = subscription.toJSON();
-            subData.contentEncoding = (PushManager.supportedContentEncodings || ['aes128gcm'])[0];
-
-            // Helper untuk UUID Perangkat
-            let deviceId = localStorage.getItem('guru_device_uuid');
-            if (!deviceId) {
-                deviceId = 'dev-' + Math.random().toString(36).substring(2, 11) + '-' + Date.now();
-                localStorage.setItem('guru_device_uuid', deviceId);
-            }
-
-            // 6. Kirim Data Subscription ke Server
-            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-            const targetUrl = "{{ route('guru.push-subscription.save') }}";
-
-            const response = await fetch(targetUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfMeta ? csrfMeta.getAttribute('content') : ''
-                },
-                redirect: 'follow', // Pastikan penanganan redirect yang aman
-                body: JSON.stringify({
-                    subscription: subData,
-                    device_id: deviceId,
-                    nama_perangkat: navigator.userAgent
-                })
-            });
-
-            const resData = await response.json();
-            console.log('Push Subscription Response:', resData);
-
-        } catch (error) {
-            console.error('Error saat mendaftarkan Web Push:', error);
+        if (Notification.permission === 'denied') {
+            setStatus('Izin notifikasi diblokir. Ubah izin melalui pengaturan browser.');
+        } else if (Notification.permission === 'granted') {
+            setStatus('Izin notifikasi sudah diberikan. Tekan tombol untuk sinkronisasi perangkat.');
         }
     });
-
-    // Helper fungsi konversi Base64 VAPID Key
-    function urlBase64ToUint8Array(base64String) {
-        const padding = '='.repeat((4 - base64String.length % 4) % 4);
-        const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-        const rawData = window.atob(base64);
-        const outputArray = new Uint8Array(rawData.length);
-        for (let i = 0; i < rawData.length; ++i) {
-            outputArray[i] = rawData.charCodeAt(i);
-        }
-        return outputArray;
-    }
 </script>
-</body>
 
+@stack('scripts')
+
+</body>
 </html>

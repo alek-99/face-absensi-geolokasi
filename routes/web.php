@@ -156,7 +156,7 @@ Route::middleware(['auth', 'role:admin'])->name('admin.')->prefix('admin')->grou
 // --------------------------------------------------------------------------
 // GURU ROUTES
 // --------------------------------------------------------------------------
-Route::middleware(['auth', 'role:guru'])->name('guru.')->prefix('guru')->group(function () {
+    Route::middleware(['auth', 'role:guru'])->name('guru.')->prefix('guru')->group(function () {
     Route::get('/dashboard', [GuruDashboardController::class, 'index'])->name('dashboard');
 
     // Notifikasi

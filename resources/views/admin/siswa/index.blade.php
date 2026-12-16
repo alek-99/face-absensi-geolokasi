@@ -1,471 +1,1033 @@
+
 @extends('layouts.admin')
 
 @section('title', 'Manajemen Data Siswa')
 
 @section('content')
-<div class="space-y-6">
-    <!-- Combined Header, Filter, & Action Card (Border Left Hijau, Fully Square) -->
-    <div class="bg-white border-l-4 border-l-emerald-500 border border-gray-200 shadow-sm p-5">
-        <!-- Section 1: Header & Button Tambah -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-gray-100">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">DATA SISWA</h1>
-                <p class="text-sm text-gray-500">Kelola seluruh data siswa, pencarian, serta pembaruan profil.</p>
+
+<div class="container-fluid">
+
+    {{-- HEADER, FILTER, DAN AKSI --}}
+    <div class="card card-dark card-outline shadow-sm mb-4">
+
+        <div class="card-header">
+            <h3 class="card-title fw-bold">
+                <i class="fa-solid fa-user-graduate me-2"></i>
+                MANAJEMEN DATA SISWA
+            </h3>
+
+            <div class="card-tools">
+                <span class="badge bg-success">MASTER DATA</span>
             </div>
-            <button onclick="openModal('create')" class="inline-flex items-center justify-center px-4 py-2 bg-green-600 hover:bg-emerald-700 text-white font-medium text-sm transition-all shadow-md shadow-emerald-100">
-                <i class="fa-solid fa-plus mr-2"></i> Tambah Siswa
-            </button>
         </div>
 
-        <!-- Section 2: Filter & Search Bar -->
-        <div class="pt-5">
-            <form id="filterForm" class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                <!-- Search Input -->
-                <div class="md:col-span-6 relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                        <i class="fa-solid fa-magnifying-glass"></i>
+        <div class="card-body">
+
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pb-3 border-bottom">
+
+                <div>
+                    <h4 class="fw-bold mb-1">DATA SISWA</h4>
+                    <p class="text-muted mb-0">
+                        Kelola seluruh data siswa, pencarian, serta pembaruan profil siswa.
+                    </p>
+                </div>
+
+                <button type="button" class="btn btn-success" onclick="openModal('create')">
+                    <i class="fa-solid fa-plus me-1"></i>
+                    Tambah Siswa
+                </button>
+
+            </div>
+
+            {{-- FILTER --}}
+            <div class="pt-3">
+
+                <form id="filterForm">
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label for="searchInput" class="form-label fw-semibold">
+                                Pencarian Siswa
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                                </span>
+
+                                <input type="text"
+                                    id="searchInput"
+                                    name="search"
+                                    value="{{ request('search') }}"
+                                    class="form-control"
+                                    placeholder="Cari Nama, NISN, NIK, NIPD...">
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="filterKelas" class="form-label fw-semibold">
+                                Filter Kelas
+                            </label>
+
+                            <select id="filterKelas" name="kelas_id" class="form-select">
+                                <option value="">-- Semua Kelas --</option>
+
+                                @foreach($kelas as $k)
+                                    <option value="{{ $k->id }}"
+                                        {{ request('kelas_id') == $k->id ? 'selected' : '' }}>
+                                        {{ $k->nama_kelas ?? $k->nama }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Aksi Filter</label>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-dark flex-grow-1">
+                                    <i class="fa-solid fa-filter me-1"></i>
+                                    Filter
+                                </button>
+
+                                <a href="{{ route('admin.siswa.index') }}"
+                                    class="btn btn-outline-secondary"
+                                    title="Reset Filter">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </a>
+                            </div>
+                        </div>
+
                     </div>
-                    <input type="text" id="searchInput" name="search" value="{{ request('search') }}" placeholder="Cari Nama, NISN, NIK, NIPD..." 
-                        class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 placeholder-gray-400 transition-all">
-                </div>
+                </form>
 
-                <!-- Filter Kelas -->
-                <div class="md:col-span-4">
-                    <select id="filterKelas" name="kelas_id" class="w-full py-2 px-3 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
-                        <option value="">-- Semua Kelas --</option>
-                        @foreach($kelas as $k)
-                            <option value="{{ $k->id }}" {{ request('kelas_id') == $k->id ? 'selected' : '' }}>{{ $k->nama_kelas ?? $k->nama }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Action Filter Buttons -->
-                <div class="md:col-span-2 flex gap-2">
-                    <button type="submit" class="w-full py-2 px-4 bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium transition-colors flex items-center justify-center shadow-sm">
-                        <i class="fa-solid fa-filter mr-2"></i> Filter
-                    </button>
-                    <a href="{{ route('admin.siswa.index') }}" class="py-2 px-3 bg-white hover:bg-gray-100 border border-gray-300 text-gray-700 text-sm font-medium transition-colors flex items-center justify-center shadow-sm" title="Reset Filter">
-                        <i class="fa-solid fa-rotate"></i>
-                    </a>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Table Section -->
-    <div class="bg-white border border-gray-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left text-gray-600">
-                <thead class="text-sm text-white uppercase bg-green-600 border-b border-gray-200">
-                    <tr>
-                        <th scope="col" class="px-4 py-3 text-center">No</th>
-                        <th scope="col" class="px-4 py-3">Nama Lengkap</th>
-                        <th scope="col" class="px-4 py-3">NISN / NIK</th>
-                        <th scope="col" class="px-4 py-3">Kelas</th>
-                        <th scope="col" class="px-4 py-3">L/P</th>
-                        <th scope="col" class="px-4 py-3">No HP</th>
-                        <th scope="col" class="px-4 py-3 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody id="siswaTableBody" class="divide-y divide-gray-200">
-                    <!-- Data & Skeleton Loader rendered via JavaScript -->
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Pagination Container -->
-        <div id="paginationContainer" class="p-4 border-t border-gray-200 bg-gray-50 flex flex-col md:flex-row items-center justify-between gap-4">
-            <!-- Rendered by JavaScript -->
-        </div>
-    </div>
-</div>
-
-<!-- ========================================== -->
-<!-- MODAL FORM (TAMBAH & EDIT) -->
-<!-- ========================================== -->
-<div id="formModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="relative w-full max-w-4xl bg-white border border-gray-200 shadow-2xl overflow-hidden">
-        <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-200">
-            <h3 id="modalTitle" class="text-lg font-semibold text-gray-800">Tambah Data Siswa</h3>
-            <button onclick="closeModal('formModal')" class="text-gray-400 hover:text-gray-600 transition-colors">
-                <i class="fa-solid fa-xmark text-xl"></i>
-            </button>
-        </div>
-
-        <!-- Body Form -->
-        <form id="siswaForm" onsubmit="submitForm(event)" class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
-            <input type="hidden" id="siswa_id" name="id">
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Identitas Utama -->
-                <div class="md:col-span-3 border-b border-gray-200 pb-2">
-                    <h4 class="text-sm font-semibold text-emerald-600 uppercase tracking-wider">Identitas Utama</h4>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
-                    <input type="text" id="nama" name="nama" required class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                    <span class="text-red-500 text-xs error-text nama_error"></span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">NISN <span class="text-red-500">*</span></label>
-                    <input type="text" id="nisn" name="nisn" required class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                    <span class="text-red-500 text-xs error-text nisn_error"></span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Kelas <span class="text-red-500">*</span></label>
-                    <select id="kelas_id" name="kelas_id" required class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                        <option value="">-- Pilih Kelas --</option>
-                        @foreach($kelas as $k)
-                            <option value="{{ $k->id }}">{{ $k->nama_kelas ?? $k->nama }}</option>
-                        @endforeach
-                    </select>
-                    <span class="text-red-500 text-xs error-text kelas_id_error"></span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">NIK</label>
-                    <input type="text" id="nik" name="nik" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                    <span class="text-red-500 text-xs error-text nik_error"></span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">NIPD</label>
-                    <input type="text" id="nipd" name="nipd" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Jenis Kelamin <span class="text-red-500">*</span></label>
-                    <select id="jenis_kelamin" name="jenis_kelamin" required class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                        <option value="laki-laki">Laki-laki</option>
-                        <option value="perempuan">Perempuan</option>
-                    </select>
-                </div>
-
-                <!-- Biodata & Kelahiran -->
-                <div class="md:col-span-3 border-b border-gray-200 pb-2 pt-2">
-                    <h4 class="text-sm font-semibold text-emerald-600 uppercase tracking-wider">Biodata & Kelahiran</h4>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Tempat Lahir</label>
-                    <input type="text" id="tempat_lahir" name="tempat_lahir" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Tanggal Lahir</label>
-                    <input type="date" id="tanggal_lahir" name="tanggal_lahir" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Agama</label>
-                    <input type="text" id="agama" name="agama" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">No. HP/WA</label>
-                    <input type="text" id="no_hp" name="no_hp" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Sekolah Asal</label>
-                    <input type="text" id="sekolah_asal" name="sekolah_asal" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div class="md:col-span-3">
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Alamat</label>
-                    <textarea id="alamat" name="alamat" rows="2" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500"></textarea>
-                </div>
-
-                <!-- Data Orang Tua -->
-                <div class="md:col-span-3 border-b border-gray-200 pb-2 pt-2">
-                    <h4 class="text-sm font-semibold text-emerald-600 uppercase tracking-wider">Data Orang Tua</h4>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Nama Ayah</label>
-                    <input type="text" id="nama_ayah" name="nama_ayah" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Pekerjaan Ayah</label>
-                    <input type="text" id="pekerjaan_ayah" name="pekerjaan_ayah" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div class="hidden md:block"></div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Nama Ibu</label>
-                    <input type="text" id="nama_ibu" name="nama_ibu" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">Pekerjaan Ibu</label>
-                    <input type="text" id="pekerjaan_ibu" name="pekerjaan_ibu" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-sm text-gray-800 focus:ring-1 focus:ring-emerald-500">
-                </div>
             </div>
 
-            <!-- Footer Action -->
-            <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
-                <button type="button" onclick="closeModal('formModal')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium transition-colors">
-                    Batal
-                </button>
-                <button type="submit" id="btnSave" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition-colors flex items-center shadow-sm">
-                    <i class="fa-solid fa-floppy-disk mr-2"></i> Simpan
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- ========================================== -->
-<!-- MODAL SHOW (DETAIL SISWA) -->
-<!-- ========================================== -->
-<div id="showModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="relative w-full max-w-3xl bg-white border border-gray-200 shadow-2xl overflow-hidden">
-        <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-200">
-            <h3 class="text-lg font-semibold text-gray-800">Detail Informasi Siswa</h3>
-            <button onclick="closeModal('showModal')" class="text-gray-400 hover:text-gray-600 transition-colors">
-                <i class="fa-solid fa-xmark text-xl"></i>
-            </button>
         </div>
+    </div>
 
-        <!-- Body Detail -->
-        <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
-            <div class="flex items-center gap-4 bg-emerald-50/50 p-4 border border-emerald-100">
-                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-bold border border-emerald-200">
+
+    {{-- RINGKASAN DATA --}}
+    <div class="row">
+
+        <div class="col-lg-4 col-md-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-success">
                     <i class="fa-solid fa-user-graduate"></i>
-                </div>
-                <div>
-                    <h2 id="show_nama" class="text-xl font-bold text-gray-900">-</h2>
-                    <p class="text-sm font-medium text-emerald-600" id="show_kelas">-</p>
-                    <p class="text-xs text-gray-500" id="show_nisn_nik">-</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">NIPD</span>
-                    <span id="show_nipd" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">Jenis Kelamin</span>
-                    <span id="show_jk" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">TTL</span>
-                    <span id="show_ttl" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">Agama</span>
-                    <span id="show_agama" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">No. HP</span>
-                    <span id="show_nohp" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">Sekolah Asal</span>
-                    <span id="show_sekolah_asal" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="md:col-span-2 bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">Alamat</span>
-                    <span id="show_alamat" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">Ayah (Pekerjaan)</span>
-                    <span id="show_ayah" class="font-medium text-gray-800">-</span>
-                </div>
-                <div class="bg-gray-50 p-3 border border-gray-200">
-                    <span class="text-xs text-gray-500 block">Ibu (Pekerjaan)</span>
-                    <span id="show_ibu" class="font-medium text-gray-800">-</span>
+                </span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Total Data Siswa</span>
+                    <span class="info-box-number" id="totalSiswa">-</span>
+                    <span class="text-muted small">Seluruh data siswa</span>
                 </div>
             </div>
         </div>
 
-        <div class="flex justify-end p-4 border-t border-gray-200 bg-gray-50">
-            <button type="button" onclick="closeModal('showModal')" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium transition-colors">
-                Tutup
-            </button>
+        <div class="col-lg-4 col-md-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-info">
+                    <i class="fa-solid fa-school"></i>
+                </span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Jumlah Kelas</span>
+                    <span class="info-box-number">{{ $kelas->count() }}</span>
+                    <span class="text-muted small">Kelas terdaftar</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-warning">
+                    <i class="fa-solid fa-filter"></i>
+                </span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Hasil Pencarian</span>
+                    <span class="info-box-number" id="hasilSiswa">-</span>
+                    <span class="text-muted small">Siswa sesuai filter</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    {{-- TABEL DATA SISWA --}}
+    <div class="card card-dark card-outline shadow-sm">
+
+        <div class="card-header">
+            <h3 class="card-title fw-bold">
+                <i class="fa-solid fa-table-list me-2"></i>
+                DAFTAR SISWA
+            </h3>
+
+            <div class="card-tools">
+                <span class="badge bg-success">
+                    <i class="fa-solid fa-database me-1"></i>
+                    Data Siswa
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="text-center" width="65">No</th>
+                            <th>Nama Lengkap</th>
+                            <th>NISN / NIK</th>
+                            <th>Kelas</th>
+                            <th class="text-center">L/P</th>
+                            <th>No. HP</th>
+                            <th class="text-center" width="170">Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="siswaTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <div class="spinner-border text-success" role="status"></div>
+                                <div class="text-muted small mt-2">
+                                    Memuat data siswa...
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+
+        <div class="card-footer" id="paginationContainer">
+            <div class="text-muted small">Memuat data...</div>
+        </div>
+
+    </div>
+
+</div>
+
+
+{{-- ================================================== --}}
+{{-- MODAL TAMBAH DAN EDIT SISWA --}}
+{{-- ================================================== --}}
+<div class="modal fade" id="formModal" tabindex="-1"
+    aria-labelledby="modalTitle" aria-hidden="true">
+
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <form id="siswaForm" onsubmit="submitForm(event)">
+
+                <input type="hidden" id="siswa_id" name="id">
+
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold" id="modalTitle">
+                        <i class="fa-solid fa-user-plus text-success me-2"></i>
+                        Tambah Data Siswa
+                    </h5>
+
+                    <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    {{-- IDENTITAS UTAMA --}}
+                    <div class="mb-3 pb-2 border-bottom">
+                        <h6 class="fw-bold text-success mb-0">
+                            <i class="fa-solid fa-address-card me-2"></i>
+                            IDENTITAS UTAMA
+                        </h6>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label for="nama" class="form-label fw-semibold">
+                                Nama Lengkap <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="nama" name="nama"
+                                class="form-control" required>
+                            <div class="invalid-feedback error-text nama_error"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="nisn" class="form-label fw-semibold">
+                                NISN <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="nisn" name="nisn"
+                                class="form-control" required>
+                            <div class="invalid-feedback error-text nisn_error"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="kelas_id" class="form-label fw-semibold">
+                                Kelas <span class="text-danger">*</span>
+                            </label>
+                            <select id="kelas_id" name="kelas_id"
+                                class="form-select" required>
+                                <option value="">-- Pilih Kelas --</option>
+                                @foreach($kelas as $k)
+                                    <option value="{{ $k->id }}">
+                                        {{ $k->nama_kelas ?? $k->nama }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="invalid-feedback error-text kelas_id_error"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="nik" class="form-label fw-semibold">NIK</label>
+                            <input type="text" id="nik" name="nik" class="form-control">
+                            <div class="invalid-feedback error-text nik_error"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="nipd" class="form-label fw-semibold">NIPD</label>
+                            <input type="text" id="nipd" name="nipd" class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="jenis_kelamin" class="form-label fw-semibold">
+                                Jenis Kelamin <span class="text-danger">*</span>
+                            </label>
+                            <select id="jenis_kelamin" name="jenis_kelamin"
+                                class="form-select" required>
+                                <option value="laki-laki">Laki-laki</option>
+                                <option value="perempuan">Perempuan</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+
+                    {{-- BIODATA DAN KELAHIRAN --}}
+                    <div class="mt-4 mb-3 pb-2 border-bottom">
+                        <h6 class="fw-bold text-success mb-0">
+                            <i class="fa-solid fa-calendar-days me-2"></i>
+                            BIODATA DAN KELAHIRAN
+                        </h6>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label for="tempat_lahir" class="form-label fw-semibold">
+                                Tempat Lahir
+                            </label>
+                            <input type="text" id="tempat_lahir" name="tempat_lahir"
+                                class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="tanggal_lahir" class="form-label fw-semibold">
+                                Tanggal Lahir
+                            </label>
+                            <input type="date" id="tanggal_lahir" name="tanggal_lahir"
+                                class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="agama" class="form-label fw-semibold">Agama</label>
+                            <input type="text" id="agama" name="agama" class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="no_hp" class="form-label fw-semibold">
+                                No. HP / WhatsApp
+                            </label>
+                            <input type="text" id="no_hp" name="no_hp" class="form-control">
+                        </div>
+
+                        <div class="col-md-8">
+                            <label for="sekolah_asal" class="form-label fw-semibold">
+                                Sekolah Asal
+                            </label>
+                            <input type="text" id="sekolah_asal" name="sekolah_asal"
+                                class="form-control">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="alamat" class="form-label fw-semibold">Alamat</label>
+                            <textarea id="alamat" name="alamat" rows="3"
+                                class="form-control"></textarea>
+                        </div>
+
+                    </div>
+
+
+                    {{-- DATA ORANG TUA --}}
+                    <div class="mt-4 mb-3 pb-2 border-bottom">
+                        <h6 class="fw-bold text-success mb-0">
+                            <i class="fa-solid fa-people-roof me-2"></i>
+                            DATA ORANG TUA
+                        </h6>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label for="nama_ayah" class="form-label fw-semibold">
+                                Nama Ayah
+                            </label>
+                            <input type="text" id="nama_ayah" name="nama_ayah"
+                                class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="pekerjaan_ayah" class="form-label fw-semibold">
+                                Pekerjaan Ayah
+                            </label>
+                            <input type="text" id="pekerjaan_ayah" name="pekerjaan_ayah"
+                                class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="nama_ibu" class="form-label fw-semibold">
+                                Nama Ibu
+                            </label>
+                            <input type="text" id="nama_ibu" name="nama_ibu"
+                                class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="pekerjaan_ibu" class="form-label fw-semibold">
+                                Pekerjaan Ibu
+                            </label>
+                            <input type="text" id="pekerjaan_ibu" name="pekerjaan_ibu"
+                                class="form-control">
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                        <i class="fa-solid fa-xmark me-1"></i>
+                        Batal
+                    </button>
+
+                    <button type="submit" id="btnSave" class="btn btn-success">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>
+                        Simpan Data
+                    </button>
+                </div>
+
+            </form>
+
         </div>
     </div>
 </div>
+
+
+{{-- ================================================== --}}
+{{-- MODAL DETAIL SISWA --}}
+{{-- ================================================== --}}
+<div class="modal fade" id="showModal" tabindex="-1"
+    aria-labelledby="showModalTitle" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="showModalTitle">
+                    <i class="fa-solid fa-address-card text-success me-2"></i>
+                    DETAIL INFORMASI SISWA
+                </h5>
+
+                <button type="button" class="btn-close btn-close-white"
+                    data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                {{-- IDENTITAS SISWA --}}
+                <div class="d-flex align-items-center gap-3 bg-success bg-opacity-10 border border-success rounded p-3 mb-4">
+
+                    <div class="bg-success text-white rounded d-flex align-items-center justify-content-center"
+                        style="width:65px;height:65px;">
+                        <i class="fa-solid fa-user-graduate fa-2x"></i>
+                    </div>
+
+                    <div>
+                        <h5 id="show_nama" class="fw-bold mb-1">-</h5>
+                        <div id="show_kelas" class="text-success fw-semibold small">-</div>
+                        <div id="show_nisn_nik" class="text-muted small">-</div>
+                    </div>
+
+                </div>
+
+                <div class="mb-3 pb-2 border-bottom">
+                    <h6 class="fw-bold text-success mb-0">
+                        <i class="fa-solid fa-user me-2"></i>
+                        INFORMASI PRIBADI
+                    </h6>
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">NIPD</div>
+                            <div id="show_nipd" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">Jenis Kelamin</div>
+                            <div id="show_jk" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">Tempat / Tanggal Lahir</div>
+                            <div id="show_ttl" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">Agama</div>
+                            <div id="show_agama" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">No. HP</div>
+                            <div id="show_nohp" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">Sekolah Asal</div>
+                            <div id="show_sekolah_asal" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="bg-light border rounded p-3">
+                            <div class="text-muted small mb-1">Alamat</div>
+                            <div id="show_alamat" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="mt-4 mb-3 pb-2 border-bottom">
+                    <h6 class="fw-bold text-success mb-0">
+                        <i class="fa-solid fa-people-roof me-2"></i>
+                        INFORMASI ORANG TUA
+                    </h6>
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">Ayah (Pekerjaan)</div>
+                            <div id="show_ayah" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light border rounded p-3 h-100">
+                            <div class="text-muted small mb-1">Ibu (Pekerjaan)</div>
+                            <div id="show_ibu" class="fw-semibold">-</div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+                    <i class="fa-solid fa-xmark me-1"></i>
+                    Tutup
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@endsection
+
+
+{{-- ================================================== --}}
+{{-- JAVASCRIPT AJAX --}}
+{{-- ================================================== --}}
+@push('scripts')
+
+{{-- Jika SweetAlert2 sudah dimuat di layouts.admin, hapus CDN ini --}}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-    const csrfToken = '{{ csrf_token() }}';
-    let currentUrl = '{{ route("admin.siswa.index") }}';
+    const csrfToken = @json(csrf_token());
+    const siswaIndexUrl = @json(route('admin.siswa.index'));
+    const siswaBaseUrl = @json(url('admin/siswa'));
+    const siswaStoreUrl = @json(route('admin.siswa.store'));
 
-    document.addEventListener('DOMContentLoaded', () => {
-        loadData(currentUrl);
+    let currentUrl = siswaIndexUrl;
 
-        // Event listener filter form
-        document.getElementById('filterForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const search = document.getElementById('searchInput').value;
-            const kelas_id = document.getElementById('filterKelas').value;
-            const url = new URL('{{ route("admin.siswa.index") }}');
-            if (search) url.searchParams.append('search', search);
-            if (kelas_id) url.searchParams.append('kelas_id', kelas_id);
-            
-            loadData(url.toString());
-        });
+    const formModalElement = document.getElementById('formModal');
+    const showModalElement = document.getElementById('showModal');
+
+    const formModal = bootstrap.Modal.getOrCreateInstance(formModalElement);
+    const showModal = bootstrap.Modal.getOrCreateInstance(showModalElement);
+
+    // ==================================================
+    // SWEETALERT TOAST
+    // ==================================================
+
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true
     });
 
-    // Render Skeleton Loader
+    function showSuccess(message) {
+        Toast.fire({
+            icon: 'success',
+            title: message
+        });
+    }
+
+    function showError(message) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Terjadi Kesalahan',
+            text: message,
+            confirmButtonColor: '#198754'
+        });
+    }
+
+    // ==================================================
+    // HELPER
+    // ==================================================
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function(char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[char];
+        });
+    }
+
+    function getValue(value) {
+        return value !== null && value !== undefined && value !== ''
+            ? escapeHtml(value)
+            : '-';
+    }
+
+    function setText(id, value) {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value ?? '-';
+        }
+    }
+
+    function getJsonHeaders() {
+        return {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        };
+    }
+
+    // ==================================================
+    // INITIALIZATION
+    // ==================================================
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        // Mempertahankan filter dari URL saat halaman pertama dibuka.
+        const initialUrl = new URL(siswaIndexUrl, window.location.origin);
+
+        const initialSearch = document.getElementById('searchInput').value;
+        const initialKelas = document.getElementById('filterKelas').value;
+
+        if (initialSearch) {
+            initialUrl.searchParams.set('search', initialSearch);
+        }
+
+        if (initialKelas) {
+            initialUrl.searchParams.set('kelas_id', initialKelas);
+        }
+
+        loadData(initialUrl.toString());
+
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const search = document.getElementById('searchInput').value.trim();
+            const kelasId = document.getElementById('filterKelas').value;
+
+            const url = new URL(siswaIndexUrl, window.location.origin);
+
+            if (search) {
+                url.searchParams.set('search', search);
+            }
+
+            if (kelasId) {
+                url.searchParams.set('kelas_id', kelasId);
+            }
+
+            loadData(url.toString());
+        });
+
+        // Pagination AJAX dengan event delegation.
+        document.getElementById('paginationContainer').addEventListener('click', function(e) {
+            const button = e.target.closest('[data-page-url]');
+
+            if (!button) return;
+
+            e.preventDefault();
+            loadData(button.dataset.pageUrl);
+        });
+
+    });
+
+    // ==================================================
+    // SKELETON LOADER
+    // ==================================================
+
     function showSkeleton() {
         const tbody = document.getElementById('siswaTableBody');
-        let skeletonRows = '';
+
+        let html = '';
+
         for (let i = 0; i < 5; i++) {
-            skeletonRows += `
-                <tr class="animate-pulse">
-                    <td class="px-4 py-4 text-center"><div class="h-4 bg-gray-200 w-6 mx-auto"></div></td>
-                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 w-36"></div></td>
-                    <td class="px-4 py-4">
-                        <div class="h-3 bg-gray-200 w-28 mb-1.5"></div>
-                        <div class="h-2.5 bg-gray-200 w-20"></div>
+            html += `
+                <tr>
+                    <td class="text-center py-4">
+                        <div class="spinner-border spinner-border-sm text-success"></div>
                     </td>
-                    <td class="px-4 py-4"><div class="h-5 bg-gray-200 w-16"></div></td>
-                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 w-4"></div></td>
-                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 w-24"></div></td>
-                    <td class="px-4 py-4 text-center">
-                        <div class="flex items-center justify-center gap-1.5">
-                            <div class="h-8 bg-gray-200 w-16"></div>
-                            <div class="h-8 bg-gray-200 w-14"></div>
-                            <div class="h-8 bg-gray-200 w-16"></div>
+                    <td colspan="6" class="py-4">
+                        <div class="placeholder-glow">
+                            <span class="placeholder col-6"></span>
                         </div>
                     </td>
                 </tr>
             `;
         }
-        tbody.innerHTML = skeletonRows;
+
+        tbody.innerHTML = html;
     }
 
-    // Fetch Data Siswa AJAX
+    // ==================================================
+    // FETCH DATA SISWA
+    // ==================================================
+
     async function loadData(url) {
+        currentUrl = url;
+
         showSkeleton();
+
+        document.getElementById('paginationContainer').innerHTML = `
+            <div class="text-muted small">
+                <span class="spinner-border spinner-border-sm text-success me-2"></span>
+                Memuat data...
+            </div>
+        `;
+
         try {
             const response = await fetch(url, {
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                }
+                headers: getJsonHeaders()
             });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil data siswa.');
+            }
+
             const result = await response.json();
 
             if (result.status === 'success') {
                 renderTable(result.data.data, result.data.from);
                 renderPagination(result.data);
+
+                document.getElementById('totalSiswa').textContent =
+                    result.data.total ?? 0;
+
+                document.getElementById('hasilSiswa').textContent =
+                    result.data.total ?? 0;
+            } else {
+                throw new Error(result.message || 'Gagal memuat data.');
             }
+
         } catch (error) {
-            console.error("Error loading data:", error);
+            console.error('Error loading data:', error);
+
             document.getElementById('siswaTableBody').innerHTML = `
                 <tr>
-                    <td colspan="7" class="text-center py-8 text-red-500">Gagal memuat data. Silakan coba lagi.</td>
-                </tr>`;
+                    <td colspan="7" class="text-center py-5">
+                        <i class="fa-solid fa-circle-exclamation text-danger fa-2x"></i>
+                        <div class="text-danger mt-2">
+                            Gagal memuat data. Silakan coba lagi.
+                        </div>
+                        <button type="button"
+                            onclick="loadData(currentUrl)"
+                            class="btn btn-sm btn-outline-success mt-2">
+                            <i class="fa-solid fa-rotate-right me-1"></i>
+                            Coba Lagi
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            document.getElementById('paginationContainer').innerHTML = '';
+            document.getElementById('hasilSiswa').textContent = '-';
         }
     }
 
+    // ==================================================
+    // RENDER TABEL
+    // ==================================================
+
     function renderTable(siswas, fromIndex) {
         const tbody = document.getElementById('siswaTableBody');
+
         tbody.innerHTML = '';
 
         if (!siswas || siswas.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="7" class="text-center py-8 text-gray-400">Tidak ada data siswa ditemukan.</td>
-                </tr>`;
+                    <td colspan="7" class="text-center py-5">
+                        <i class="fa-solid fa-folder-open text-muted fa-3x"></i>
+                        <h6 class="fw-bold text-muted mt-3">
+                            Tidak Ada Data Siswa
+                        </h6>
+                        <p class="text-muted small mb-0">
+                            Data siswa tidak ditemukan.
+                        </p>
+                    </td>
+                </tr>
+            `;
             return;
         }
 
         siswas.forEach((siswa, index) => {
-            const row = `
-                <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-4 py-3 text-center text-gray-500 font-medium">${(fromIndex || 1) + index}</td>
-                    <td class="px-4 py-3 font-semibold text-gray-800">${siswa.nama}</td>
-                    <td class="px-4 py-3">
-                        <div class="text-xs text-gray-800 font-medium">NISN: ${siswa.nisn || '-'}</div>
-                        <div class="text-[11px] text-gray-500">NIK: ${siswa.nik || '-'}</div>
-                    </td>
-                    <td class="px-4 py-3">
-                        <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
-                            ${siswa.kelas ? (siswa.kelas.nama_kelas || siswa.kelas.nama) : '-'}
-                        </span>
-                    </td>
-                    <td class="px-4 py-3 uppercase text-xs font-medium text-gray-600">${siswa.jenis_kelamin === 'laki-laki' ? 'L' : 'P'}</td>
-                    <td class="px-4 py-3 text-xs text-gray-600">${siswa.no_hp || '-'}</td>
-                    <td class="px-4 py-3 text-center">
-                        <div class="flex items-center justify-center gap-1.5">
-                            <button onclick="showDetail(${siswa.id})" class="p-2 bg-blue-500 text-white hover:bg-blue-600 transition-colors border border-blue-100" title="Detail">
-                                <i class="fa-solid fa-eye mr-1"></i>Detail
-                            </button>
-                            <button onclick="editSiswa(${siswa.id})" class="p-2 bg-amber-500 text-white hover:bg-amber-600 transition-colors border border-amber-100" title="Edit">
-                                <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
-                            </button>
-                            <button onclick="deleteSiswa(${siswa.id})" class="p-2 bg-red-500 text-white hover:bg-red-600 transition-colors border border-red-100" title="Hapus">
-                                <i class="fa-solid fa-trash mr-1"></i>Hapus
-                            </button>
-                        </div>
-                    </td>
-                </tr>
+
+            const namaKelas = siswa.kelas
+                ? (siswa.kelas.nama_kelas || siswa.kelas.nama || '-')
+                : '-';
+
+            const jenisKelamin = siswa.jenis_kelamin === 'laki-laki'
+                ? 'L'
+                : (siswa.jenis_kelamin === 'perempuan' ? 'P' : '-');
+
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td class="text-center text-muted fw-semibold">
+                    ${(fromIndex || 1) + index}
+                </td>
+
+                <td>
+                    <div class="fw-semibold text-dark">
+                        ${getValue(siswa.nama)}
+                    </div>
+                </td>
+
+                <td>
+                    <div class="small fw-semibold text-dark">
+                        NISN: ${getValue(siswa.nisn)}
+                    </div>
+                    <div class="small text-muted">
+                        NIK: ${getValue(siswa.nik)}
+                    </div>
+                </td>
+
+                <td>
+                    <span class="badge bg-success">
+                        ${getValue(namaKelas)}
+                    </span>
+                </td>
+
+                <td class="text-center">
+                    <span class="badge bg-light text-dark border">
+                        ${jenisKelamin}
+                    </span>
+                </td>
+
+                <td class="small">
+                    ${getValue(siswa.no_hp)}
+                </td>
+
+                <td class="text-center">
+                    <div class="d-inline-flex gap-1">
+
+                        <button type="button"
+                            class="btn btn-sm btn-info text-white"
+                            onclick="showDetail(${Number(siswa.id)})"
+                            title="Detail">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+
+                        <button type="button"
+                            class="btn btn-sm btn-warning"
+                            onclick="editSiswa(${Number(siswa.id)})"
+                            title="Edit">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+
+                        <button type="button"
+                            class="btn btn-sm btn-danger"
+                            onclick="deleteSiswa(${Number(siswa.id)})"
+                            title="Hapus">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+
+                    </div>
+                </td>
             `;
-            tbody.insertAdjacentHTML('beforeend', row);
+
+            tbody.appendChild(row);
         });
     }
 
+    // ==================================================
+    // RENDER PAGINATION
+    // ==================================================
+
     function renderPagination(data) {
         const container = document.getElementById('paginationContainer');
+
         if (!data.links || data.links.length <= 3) {
-            container.innerHTML = `<span class="text-xs text-gray-500">Menampilkan ${data.total} total data</span>`;
+            container.innerHTML = `
+                <div class="text-muted small">
+                    Menampilkan ${data.total || 0} total data
+                </div>
+            `;
             return;
         }
 
         let linksHtml = '';
+
         data.links.forEach(link => {
+
+            const label = escapeHtml(
+                link.label
+                    .replace('&laquo;', '«')
+                    .replace('&raquo;', '»')
+                    .replace('Previous', 'Sebelumnya')
+                    .replace('Next', 'Selanjutnya')
+            );
+
             if (link.url) {
-                const activeClass = link.active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300';
-                linksHtml += `<button onclick="loadData('${link.url}')" class="px-3 py-1 text-xs border ${activeClass} transition-colors">${link.label}</button>`;
+                linksHtml += `
+                    <li class="page-item ${link.active ? 'active' : ''}">
+                        <button type="button"
+                            class="page-link"
+                            data-page-url="${escapeHtml(link.url)}">
+                            ${label}
+                        </button>
+                    </li>
+                `;
             } else {
-                linksHtml += `<span class="px-3 py-1 text-xs border border-gray-200 text-gray-400 bg-gray-50">${link.label}</span>`;
+                linksHtml += `
+                    <li class="page-item disabled">
+                        <span class="page-link">${label}</span>
+                    </li>
+                `;
             }
         });
 
         container.innerHTML = `
-            <div class="text-xs text-gray-500">
-                Menampilkan <span class="font-semibold text-gray-800">${data.from || 0}</span> - <span class="font-semibold text-gray-800">${data.to || 0}</span> dari <span class="font-semibold text-gray-800">${data.total}</span> data
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+
+                <div class="text-muted small">
+                    Menampilkan
+                    <strong>${data.from || 0}</strong>
+                    sampai
+                    <strong>${data.to || 0}</strong>
+                    dari
+                    <strong>${data.total || 0}</strong>
+                    data siswa
+                </div>
+
+                <nav aria-label="Navigasi halaman">
+                    <ul class="pagination pagination-sm mb-0">
+                        ${linksHtml}
+                    </ul>
+                </nav>
+
             </div>
-            <div class="flex items-center gap-1">${linksHtml}</div>
         `;
     }
 
-    // Handlers Modal
+    // ==================================================
+    // MODAL TAMBAH
+    // ==================================================
+
     function openModal(mode) {
         clearErrors();
-        document.getElementById('siswaForm').reset();
+
+        const form = document.getElementById('siswaForm');
+
+        form.reset();
+
         document.getElementById('siswa_id').value = '';
-        
+
         if (mode === 'create') {
-            document.getElementById('modalTitle').innerText = 'Tambah Data Siswa Baru';
+            document.getElementById('modalTitle').innerHTML = `
+                <i class="fa-solid fa-user-plus text-success me-2"></i>
+                Tambah Data Siswa Baru
+            `;
         }
-        document.getElementById('formModal').classList.remove('hidden');
+
+        formModal.show();
     }
+
+    // ==================================================
+    // TUTUP MODAL
+    // ==================================================
 
     function closeModal(modalId) {
-        document.getElementById(modalId).classList.add('hidden');
+        if (modalId === 'formModal') {
+            formModal.hide();
+        }
+
+        if (modalId === 'showModal') {
+            showModal.hide();
+        }
     }
 
-    // Submit Store / Update
+    // ==================================================
+    // SUBMIT STORE / UPDATE
+    // ==================================================
+
     async function submitForm(e) {
         e.preventDefault();
+
         clearErrors();
 
         const id = document.getElementById('siswa_id').value;
         const isEdit = !!id;
-        const url = isEdit ? `{{ url('admin/siswa') }}/${id}` : '{{ route("admin.siswa.store") }}';
-        
+
+        const url = isEdit
+            ? `${siswaBaseUrl}/${encodeURIComponent(id)}`
+            : siswaStoreUrl;
+
         const form = document.getElementById('siswaForm');
         const formData = new FormData(form);
 
@@ -473,11 +1035,21 @@
             formData.append('_method', 'PUT');
         }
 
+        const btnSave = document.getElementById('btnSave');
+        const originalButton = btnSave.innerHTML;
+
+        btnSave.disabled = true;
+        btnSave.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Menyimpan...
+        `;
+
         try {
             const response = await fetch(url, {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 },
                 body: formData
@@ -486,116 +1058,247 @@
             const result = await response.json();
 
             if (response.status === 422) {
-                // Validation error
-                Object.keys(result.errors).forEach(key => {
+                Object.keys(result.errors || {}).forEach(key => {
+                    const input = document.getElementById(key);
                     const errorEl = document.querySelector(`.${key}_error`);
-                    if (errorEl) errorEl.innerText = result.errors[key][0];
+
+                    if (input) {
+                        input.classList.add('is-invalid');
+                    }
+
+                    if (errorEl) {
+                        errorEl.textContent = result.errors[key][0];
+                    }
                 });
-            } else if (result.status === 'success') {
-                closeModal('formModal');
-                loadData(currentUrl);
-                alert(result.message);
-            } else {
-                alert(result.message || 'Terjadi kesalahan sistem.');
+
+                return;
             }
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Terjadi kesalahan sistem.');
+            }
+
+            if (result.status === 'success') {
+                formModal.hide();
+
+                await loadData(currentUrl);
+
+                showSuccess(result.message || 'Data siswa berhasil disimpan.');
+            } else {
+                showError(result.message || 'Terjadi kesalahan sistem.');
+            }
+
         } catch (error) {
             console.error('Submit error:', error);
+            showError(error.message || 'Gagal menyimpan data siswa.');
+
+        } finally {
+            btnSave.disabled = false;
+            btnSave.innerHTML = originalButton;
         }
     }
 
-    // Show Detail Modal
+    // ==================================================
+    // DETAIL SISWA
+    // ==================================================
+
     async function showDetail(id) {
         try {
-            const response = await fetch(`{{ url('admin/siswa') }}/${id}`, {
-                headers: { 'Accept': 'application/json' }
+            const response = await fetch(`${siswaBaseUrl}/${id}`, {
+                headers: getJsonHeaders()
             });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil detail siswa.');
+            }
+
             const result = await response.json();
 
             if (result.status === 'success') {
                 const d = result.data;
-                document.getElementById('show_nama').innerText = d.nama || '-';
-                document.getElementById('show_kelas').innerText = d.kelas ? (d.kelas.nama_kelas || d.kelas.nama) : '-';
-                document.getElementById('show_nisn_nik').innerText = `NISN: ${d.nisn || '-'} | NIK: ${d.nik || '-'}`;
-                document.getElementById('show_nipd').innerText = d.nipd || '-';
-                document.getElementById('show_jk').innerText = d.jenis_kelamin || '-';
-                document.getElementById('show_ttl').innerText = `${d.tempat_lahir || '-'}, ${d.tanggal_lahir || '-'}`;
-                document.getElementById('show_agama').innerText = d.agama || '-';
-                document.getElementById('show_nohp').innerText = d.no_hp || '-';
-                document.getElementById('show_sekolah_asal').innerText = d.sekolah_asal || '-';
-                document.getElementById('show_alamat').innerText = d.alamat || '-';
-                document.getElementById('show_ayah').innerText = `${d.nama_ayah || '-'} (${d.pekerjaan_ayah || '-'})`;
-                document.getElementById('show_ibu').innerText = `${d.nama_ibu || '-'} (${d.pekerjaan_ibu || '-'})`;
 
-                document.getElementById('showModal').classList.remove('hidden');
+                setText('show_nama', d.nama || '-');
+
+                setText(
+                    'show_kelas',
+                    d.kelas
+                        ? (d.kelas.nama_kelas || d.kelas.nama || '-')
+                        : '-'
+                );
+
+                setText(
+                    'show_nisn_nik',
+                    `NISN: ${d.nisn || '-'} | NIK: ${d.nik || '-'}`
+                );
+
+                setText('show_nipd', d.nipd || '-');
+                setText('show_jk', d.jenis_kelamin || '-');
+
+                setText(
+                    'show_ttl',
+                    `${d.tempat_lahir || '-'}, ${d.tanggal_lahir || '-'}`
+                );
+
+                setText('show_agama', d.agama || '-');
+                setText('show_nohp', d.no_hp || '-');
+                setText('show_sekolah_asal', d.sekolah_asal || '-');
+                setText('show_alamat', d.alamat || '-');
+
+                setText(
+                    'show_ayah',
+                    `${d.nama_ayah || '-'} (${d.pekerjaan_ayah || '-'})`
+                );
+
+                setText(
+                    'show_ibu',
+                    `${d.nama_ibu || '-'} (${d.pekerjaan_ibu || '-'})`
+                );
+
+                showModal.show();
+
+            } else {
+                showError(result.message || 'Data siswa tidak ditemukan.');
             }
-        } catch (err) {
-            console.error(err);
+
+        } catch (error) {
+            console.error('Detail error:', error);
+            showError(error.message || 'Gagal mengambil detail siswa.');
         }
     }
 
-    // Edit Siswa Mode
+    // ==================================================
+    // EDIT SISWA
+    // ==================================================
+
     async function editSiswa(id) {
         try {
-            const response = await fetch(`{{ url('admin/siswa') }}/${id}`, {
-                headers: { 'Accept': 'application/json' }
+            const response = await fetch(`${siswaBaseUrl}/${id}`, {
+                headers: getJsonHeaders()
             });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil data siswa.');
+            }
+
             const result = await response.json();
 
             if (result.status === 'success') {
-                openModal('edit');
-                document.getElementById('modalTitle').innerText = 'Edit Data Siswa';
                 const d = result.data;
 
-                document.getElementById('siswa_id').value = d.id;
+                openModal('edit');
+
+                document.getElementById('modalTitle').innerHTML = `
+                    <i class="fa-solid fa-pen-to-square text-warning me-2"></i>
+                    Edit Data Siswa
+                `;
+
+                document.getElementById('siswa_id').value = d.id || '';
                 document.getElementById('nama').value = d.nama || '';
                 document.getElementById('nisn').value = d.nisn || '';
                 document.getElementById('kelas_id').value = d.kelas_id || '';
                 document.getElementById('nik').value = d.nik || '';
                 document.getElementById('nipd').value = d.nipd || '';
-                document.getElementById('jenis_kelamin').value = d.jenis_kelamin || 'laki-laki';
-                document.getElementById('tempat_lahir').value = d.tempat_lahir || '';
-                document.getElementById('tanggal_lahir').value = d.tanggal_lahir || '';
+
+                document.getElementById('jenis_kelamin').value =
+                    d.jenis_kelamin || 'laki-laki';
+
+                document.getElementById('tempat_lahir').value =
+                    d.tempat_lahir || '';
+
+                document.getElementById('tanggal_lahir').value =
+                    d.tanggal_lahir || '';
+
                 document.getElementById('agama').value = d.agama || '';
                 document.getElementById('no_hp').value = d.no_hp || '';
-                document.getElementById('sekolah_asal').value = d.sekolah_asal || '';
+
+                document.getElementById('sekolah_asal').value =
+                    d.sekolah_asal || '';
+
                 document.getElementById('alamat').value = d.alamat || '';
                 document.getElementById('nama_ayah').value = d.nama_ayah || '';
-                document.getElementById('pekerjaan_ayah').value = d.pekerjaan_ayah || '';
+
+                document.getElementById('pekerjaan_ayah').value =
+                    d.pekerjaan_ayah || '';
+
                 document.getElementById('nama_ibu').value = d.nama_ibu || '';
-                document.getElementById('pekerjaan_ibu').value = d.pekerjaan_ibu || '';
+
+                document.getElementById('pekerjaan_ibu').value =
+                    d.pekerjaan_ibu || '';
+
+            } else {
+                showError(result.message || 'Data siswa tidak ditemukan.');
             }
-        } catch (err) {
-            console.error(err);
+
+        } catch (error) {
+            console.error('Edit error:', error);
+            showError(error.message || 'Gagal mengambil data siswa.');
         }
     }
 
-    // Delete Siswa
+    // ==================================================
+    // HAPUS SISWA
+    // ==================================================
+
     async function deleteSiswa(id) {
-        if (!confirm('Apakah Anda yakin ingin menghapus data siswa ini?')) return;
+        const confirmation = await Swal.fire({
+            title: 'Hapus Data Siswa?',
+            text: 'Data siswa yang dihapus tidak dapat dikembalikan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        });
+
+        if (!confirmation.isConfirmed) {
+            return;
+        }
 
         try {
-            const response = await fetch(`{{ url('admin/siswa') }}/${id}`, {
+            const response = await fetch(`${siswaBaseUrl}/${id}`, {
                 method: 'DELETE',
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 }
             });
+
             const result = await response.json();
 
-            if (result.status === 'success') {
-                loadData(currentUrl);
-                alert(result.message);
-            } else {
-                alert(result.message || 'Gagal menghapus data.');
+            if (!response.ok) {
+                throw new Error(result.message || 'Gagal menghapus data siswa.');
             }
-        } catch (err) {
-            console.error(err);
+
+            if (result.status === 'success') {
+                await loadData(currentUrl);
+                showSuccess(result.message || 'Data siswa berhasil dihapus.');
+            } else {
+                showError(result.message || 'Gagal menghapus data siswa.');
+            }
+
+        } catch (error) {
+            console.error('Delete error:', error);
+            showError(error.message || 'Terjadi kesalahan saat menghapus data.');
         }
     }
 
+    // ==================================================
+    // CLEAR VALIDATION ERRORS
+    // ==================================================
+
     function clearErrors() {
-        document.querySelectorAll('.error-text').forEach(el => el.innerText = '');
+        document.querySelectorAll('.error-text').forEach(element => {
+            element.textContent = '';
+        });
+
+        document.querySelectorAll('.is-invalid').forEach(element => {
+            element.classList.remove('is-invalid');
+        });
     }
+
 </script>
-@endsection
+
+@endpush

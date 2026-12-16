@@ -1,48 +1,110 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Update Password') }}
-        </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+<section>
+
+    {{-- HEADER --}}
+    <div class="mb-4">
+        <h5 class="fw-bold text-body mb-1">
+            <i class="fas fa-lock text-warning me-2"></i>
+            {{ __('Update Password') }}
+        </h5>
+
+        <p class="text-secondary small mb-0">
             {{ __('Ensure your account is using a long, random password to stay secure.') }}
         </p>
-    </header>
+    </div>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+    {{-- FORM PASSWORD --}}
+    <form method="post" action="{{ route('password.update') }}">
         @csrf
         @method('put')
 
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
+        {{-- PASSWORD LAMA --}}
+        <div class="mb-3">
+            <label for="update_password_current_password" class="form-label fw-semibold">
+                <i class="fas fa-key me-1 text-secondary"></i>
+                {{ __('Current Password') }}
+            </label>
+
+            <input
+                id="update_password_current_password"
+                name="current_password"
+                type="password"
+                class="form-control @if($errors->updatePassword->get('current_password')) is-invalid @endif"
+                autocomplete="current-password"
+                placeholder="Masukkan password saat ini">
+
+            @foreach($errors->updatePassword->get('current_password') as $error)
+                <div class="invalid-feedback d-block">
+                    {{ $error }}
+                </div>
+            @endforeach
         </div>
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
+        {{-- PASSWORD BARU --}}
+        <div class="mb-3">
+            <label for="update_password_password" class="form-label fw-semibold">
+                <i class="fas fa-lock me-1 text-secondary"></i>
+                {{ __('New Password') }}
+            </label>
+
+            <input
+                id="update_password_password"
+                name="password"
+                type="password"
+                class="form-control @if($errors->updatePassword->get('password')) is-invalid @endif"
+                autocomplete="new-password"
+                placeholder="Masukkan password baru">
+
+            @foreach($errors->updatePassword->get('password') as $error)
+                <div class="invalid-feedback d-block">
+                    {{ $error }}
+                </div>
+            @endforeach
+
+            <div class="form-text">
+                Gunakan kombinasi huruf, angka, dan simbol agar lebih aman.
+            </div>
         </div>
 
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
+        {{-- KONFIRMASI PASSWORD --}}
+        <div class="mb-4">
+            <label for="update_password_password_confirmation" class="form-label fw-semibold">
+                <i class="fas fa-shield-alt me-1 text-secondary"></i>
+                {{ __('Confirm Password') }}
+            </label>
+
+            <input
+                id="update_password_password_confirmation"
+                name="password_confirmation"
+                type="password"
+                class="form-control @if($errors->updatePassword->get('password_confirmation')) is-invalid @endif"
+                autocomplete="new-password"
+                placeholder="Ulangi password baru">
+
+            @foreach($errors->updatePassword->get('password_confirmation') as $error)
+                <div class="invalid-feedback d-block">
+                    {{ $error }}
+                </div>
+            @endforeach
         </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        {{-- BUTTON --}}
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
 
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
+            <button type="submit" class="btn btn-success">
+                <i class="fas fa-save me-1"></i>
+                {{ __('Save Password') }}
+            </button>
+
+            @if(session('status') === 'password-updated')
+                <span class="text-success small fw-semibold">
+                    <i class="fas fa-check-circle me-1"></i>
+                    Password berhasil diperbarui.
+                </span>
             @endif
+
         </div>
+
     </form>
+
 </section>

@@ -1,374 +1,353 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-slate-50">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard - Admin')</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <title>@yield('title', 'Dashboard Admin') | SIAFI</title>
+
+<!-- Font Awesome 6 -->
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
     <link rel="icon" href="{{ asset('storage/images/logo.png') }}">
+    <link rel="stylesheet" href="{{ asset('bootstrap/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/styles/overlayscrollbars.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.5/dist/css/adminlte.min.css">
 
-    <!-- Google Fonts: Roboto -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-
-    <style>
-        body {
-            font-family: 'Roboto', sans-serif;
-        }
-
-        /* Custom scrollbar untuk sidebar & main content */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f8fafc;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        .main-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-
-        .main-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
-        }
-
-        .main-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
+    @stack('styles')
 </head>
 
-<body class="h-full text-slate-700 overflow-hidden antialiased bg-slate-50">
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+    <div class="app-wrapper">
+       
+{{-- ================= NAVBAR ================= --}}
+<nav class="app-header navbar navbar-expand bg-body border-bottom shadow-sm">
+    <div class="container-fluid">
 
-    <div class="flex h-screen overflow-hidden relative">
+        {{-- Toggle Sidebar --}}
+        <ul class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button"
+                    aria-label="Toggle Sidebar">
+                    <i class="bi bi-list fs-4"></i>
+                </a>
+            </li>
+        </ul>
 
-        <!-- Overlay Mobile -->
-        <div id="sidebar-overlay" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm hidden md:hidden transition-opacity duration-300"></div>
+        {{-- Header Information --}}
+        <div class="d-flex flex-column ms-2 me-auto">
+            <span class="fw-bold text-dark small">ADMIN DASHBOARD</span>
+            <span class="text-secondary small d-none d-md-block">
+                Sistem Absensi Face-ID dan Geolokasi SMK Maulana Hasanudin
+            </span>
+        </div>
 
-        <!-- SIDEBAR (Warna Putih - Clean Theme) -->
-        <aside id="sidebar"
-            class="fixed md:static inset-y-0 left-0 w-72 bg-white text-slate-700 flex-shrink-0 flex flex-col justify-between border-r border-slate-200 z-50 transform -translate-x-full md:translate-x-0 transition-all duration-300 ease-in-out shadow-sm">
-            
-            <div class="flex flex-col flex-grow pt-5 overflow-y-auto custom-scrollbar">
+        {{-- Right Navbar --}}
+        <ul class="navbar-nav align-items-center">
 
-                <!-- Brand / Logo Sidebar -->
-                <div class="flex items-center justify-between px-5 mb-5">
-                    <div class="flex flex-col items-center gap-2 w-full text-center relative">
-                        
-                        <!-- Close Button Mobile -->
-                        <button id="close-sidebar-mobile" class="absolute right-0 top-0 text-slate-500 hover:text-slate-800 md:hidden focus:outline-none p-1">
-                            <i class="fa-solid fa-xmark text-lg"></i>
-                        </button>
+            {{-- Notification --}}
+            <li class="nav-item">
+                <a href="{{ route('admin.notifikasi.halaman') }}"
+                    class="nav-link position-relative px-3"
+                    title="Notifikasi">
+                    <i class="bi bi-bell fs-5"></i>
 
-                        <div class="p-2 rounded-2xl bg-emerald-50/60 shadow-sm w-16 h-16 flex items-center justify-center border border-emerald-100/80">
-                            <img src="{{ asset('storage/images/logo.png') }}" class="w-full h-full object-contain filter drop-shadow-sm" alt="Logo SIAFI" />
-                        </div>
+                    <span id="admin-notifikasi-badge"
+                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
+                        0
+                    </span>
+                </a>
+            </li>
 
-                        <h2 class="text-xl font-black text-slate-800 tracking-wider">SIAFI</h2>
-                        <span class="text-[11px] font-bold text-slate-500 tracking-wide uppercase">
-                            Sistem Absensi Face-ID
+            {{-- User Dropdown --}}
+            <li class="nav-item dropdown">
+                <a class="nav-link d-flex align-items-center gap-2"
+                    href="#"
+                    role="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+
+                    <div class="d-none d-sm-block text-end">
+                        <span class="d-block fw-semibold text-dark small">
+                            {{ Auth::user()->name ?? 'Admin' }}
+                        </span>
+                        <span class="d-block text-secondary small">
+                            <i class="bi bi-circle-fill text-success me-1"
+                                style="font-size: 7px;"></i>
+                            Tersedia
                         </span>
                     </div>
-                </div>
 
-                <!-- Navigasi Menu -->
-                <nav class="flex-1 space-y-1 pb-6">
-                    <!-- Section: Core -->
-                    <div class="px-5 my-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        Core
-                    </div>
-
-                    <!-- Dashboard -->
-                    <a href="{{ route('admin.dashboard') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.dashboard') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-chart-pie w-6 text-base transition-colors {{ request()->routeIs('admin.dashboard') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Dashboard</span>
-                    </a>
-
-                    <!-- Absensi -->
-                    <a href="{{ route('admin.absensi.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.absensi.index*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-calendar-check w-6 text-base transition-colors {{ request()->routeIs('admin.absensi.index*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Absensi</span>
-                    </a>
-
-                    <!-- Pengajuan Absensi -->
-                    <a href="{{ route('admin.absensi.pengajuan') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.absensi.pengajuan*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-envelope-open-text w-6 text-base transition-colors {{ request()->routeIs('admin.absensi.pengajuan*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Pengajuan Absensi</span>
-                    </a>
-
-                    <!-- Section: Master Data -->
-                    <div class="pt-3 px-5 my-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        Master Data
-                    </div>
-
-                    <!-- Data Guru -->
-                    <a href="{{ route('admin.guru.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.guru.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-chalkboard-user w-6 text-base transition-colors {{ request()->routeIs('admin.guru.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Data Guru</span>
-                    </a>
-
-                    <!-- Data Kelas -->
-                    <a href="{{ route('admin.kelas.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.kelas.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-school w-6 text-base transition-colors {{ request()->routeIs('admin.kelas.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Data Kelas</span>
-                    </a>
-
-                    <!-- Data Siswa -->
-                    <a href="{{ route('admin.siswa.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.siswa.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-user-graduate w-6 text-base transition-colors {{ request()->routeIs('admin.siswa.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Data Siswa</span>
-                    </a>
-
-                    <!-- Mata Pelajaran -->
-                    <a href="{{ route('admin.mapel.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.mapel.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-book-bookmark w-6 text-base transition-colors {{ request()->routeIs('admin.mapel.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Mata Pelajaran</span>
-                    </a>
-
-                    <!-- Jadwal -->
-                    <a href="{{ route('admin.jadwal.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.jadwal.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-calendar-days w-6 text-base transition-colors {{ request()->routeIs('admin.jadwal.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Jadwal Pelajaran</span>
-                    </a>
-
-                    <!-- Section: Settings -->
-                    <div class="pt-3 px-5 my-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        User & Settings
-                    </div>
-
-                    <!-- Profil -->
-                    <a href="{{ route('admin.sekolah.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.sekolah.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-user-gear w-6 text-base transition-colors {{ request()->routeIs('admin.sekolah.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Profil Sekolah</span>
-                    </a>
-
-                    <!-- Pengaturan Sistem -->
-                    <a href="{{ route('admin.pengaturan.index') }}" 
-                        class="flex mx-3 my-0.5 items-center px-4 py-2.5 text-sm font-medium rounded-md transition-all duration-200 group 
-                        {{ request()->routeIs('admin.pengaturan.*') ? 'text-white bg-green-600 font-bold shadow-sm' : 'text-slate-600 hover:text-white hover:bg-green-600' }}">
-                        <i class="fa-solid fa-sliders w-6 text-base transition-colors {{ request()->routeIs('admin.pengaturan.*') ? 'text-white' : 'text-slate-500 group-hover:text-white' }}"></i>
-                        <span>Pengaturan Sistem</span>
-                    </a>
-                </nav>
-            </div>
-
-            <!-- Footer Sidebar Admin Info -->
-            <div class="flex-shrink-0 hidden md:flex border-t border-slate-200 p-3 bg-slate-50/80 justify-between items-center">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white ring-2 ring-green-100">
+                    <span class="d-flex align-items-center justify-content-center rounded-circle bg-success text-white fw-bold"
+                        style="width: 38px; height: 38px;">
                         {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 2)) }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="text-xs font-bold text-slate-700 leading-tight truncate">{{ Auth::user()->name ?? 'Admin' }}</p>
-                        <p class="text-[11px] text-slate-500 font-medium truncate">
-                            {{ Auth::user()->role ?? 'Administrator' }}
-                        </p>
-                    </div>
-                </div>
-                <button onclick="document.getElementById('logout-form').submit();" class="text-slate-500 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition-colors flex-shrink-0 ml-1" title="Logout">
-                    <i class="fa-solid fa-power-off text-base"></i>
-                </button>
-            </div>
-        </aside>
+                    </span>
 
-        <!-- MAIN CONTENT AREA -->
-        <div class="flex flex-col flex-1 min-w-0 overflow-hidden bg-slate-50">
+                    <i class="bi bi-chevron-down small"></i>
+                </a>
 
-            <!-- HEADER / TOPBAR -->
-            <header class="relative z-10 flex-shrink-0 flex h-16 bg-green-600 border-b border-green-700 shadow-sm">
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
 
-                <!-- Toggle Sidebar Hamburger Button -->
-                <button id="toggle-sidebar" type="button" class="px-4 text-white hover:bg-green-700 focus:outline-none transition-colors duration-200">
-                    <span class="sr-only">Toggle sidebar</span>
-                    <i class="fa-solid fa-bars text-xl"></i>
-                </button>
-
-                <div class="flex-1 px-4 sm:px-6 flex justify-between items-center min-w-0">
-                    
-                    <!-- Header Left Section: Judul & Subtitle -->
-                    <div class="flex flex-col justify-center min-w-0 pr-4">
-                        <h2 class="text-sm sm:text-base font-bold text-white tracking-wide uppercase truncate leading-tight">
-                            ADMIN DASHBOARD
-                        </h2>
-                        <p class="text-[10px] sm:text-xs text-green-100/90 truncate font-normal leading-tight hidden xs:block">
-                            Sistem absensi face-id dan geolokasi SMK Maulana Hasanudin
-                        </p>
-                    </div>
-
-                    <!-- Header Right Section -->
-                    <div class="flex items-center space-x-3 sm:space-x-4 flex-shrink-0">
-                        
-                        <!-- Notifikasi Bell -->
-                        <a href="{{ route('admin.notifikasi.halaman') }}" class="relative p-2 text-green-100 hover:text-white hover:bg-green-700 rounded-lg focus:outline-none transition-colors duration-200" title="Notifikasi">
-                            <i class="fa-regular fa-bell text-xl"></i>
-                            <span id="admin-notifikasi-badge" class="absolute top-1 right-1 block min-w-[1.25rem] h-4 bg-rose-500 text-[10px] font-bold text-white items-center justify-center border border-green-600 rounded-full px-1" style="display: none;">
-                                0
-                            </span>
-                        </a>
-
-                        <div class="h-5 w-px bg-green-500/50"></div>
-
-                        <!-- Profil Admin & Dropdown -->
-                        <div class="relative flex items-center gap-3">
-                            <div class="text-right hidden sm:block">
-                                <p class="text-xs font-semibold text-white leading-none mb-1">{{ Auth::user()->name ?? 'Admin' }}</p>
-                                <p class="text-[10px] text-green-200 flex items-center justify-end gap-1 font-medium">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block"></span> Available
-                                </p>
-                            </div>
-
-                            <button id="user-menu-button" class="flex h-9 w-9 items-center justify-center rounded-full bg-green-700 text-xs font-bold text-white border border-green-500 hover:bg-green-800 hover:border-green-400 transition-colors duration-200 focus:outline-none">
-                                {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 2)) }}
-                            </button>
-
-                            <!-- User Dropdown Menu -->
-                            <div id="user-dropdown" class="origin-top-right absolute right-0 top-12 mt-1 w-48 shadow-lg py-1 bg-white rounded-md border border-slate-200 hidden focus:outline-none z-30">
-                                <a href="{{ route('admin.sekolah.index') }}" class="flex items-center px-4 py-2 text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors duration-150 gap-2">
-                                    <i class="fa-solid fa-user-gear text-slate-400"></i> Profil Admin
-                                </a>
-                                <hr class="border-slate-100 my-1">
-                                <button onclick="document.getElementById('logout-form').submit();" class="flex w-full items-center px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors duration-150 text-left gap-2">
-                                    <i class="fa-solid fa-power-off"></i> Keluar (Logout)
-                                </button>
-                            </div>
+                    <li class="px-3 py-2">
+                        <div class="fw-semibold small text-dark">
+                            {{ Auth::user()->name ?? 'Admin' }}
                         </div>
+                        <div class="text-secondary small">
+                            {{ Auth::user()->role ?? 'Administrator' }}
+                        </div>
+                    </li>
 
-                        <!-- Logout Button (Header Quick Action) -->
-                        <button onclick="document.getElementById('logout-form').submit();" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors duration-200 rounded border border-rose-500" title="Keluar">
-                            <i class="fa-solid fa-power-off text-xs"></i>
-                            <span class="hidden sm:inline">Logout</span>
+                    <li><hr class="dropdown-divider"></li>
+
+                    <li>
+                        <a class="dropdown-item py-2"
+                            href="{{ route('admin.sekolah.index') }}">
+                            <i class="bi bi-building me-2"></i>
+                            Profil Sekolah
+                        </a>
+                    </li>
+
+                    <li><hr class="dropdown-divider"></li>
+
+                    <li>
+                        <button type="button"
+                            class="dropdown-item text-danger py-2"
+                            onclick="document.getElementById('logout-form').requestSubmit()">
+                            <i class="bi bi-box-arrow-right me-2"></i>
+                            Keluar
                         </button>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</nav>
 
-                    </div>
-                </div>
-            </header>
 
-            <!-- CONTENT BODY -->
-            <main class="flex-1 relative overflow-y-auto focus:outline-none p-4 sm:p-6 main-scrollbar">
-                
-                <!-- Background Overlay Logo Watermark -->
-                <div class="aria-hidden:true pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-0">
-                    <img src="{{ asset('storage/images/logo.png') }}" class="w-[500px] md:w-[650px] lg:w-[750px] opacity-15 object-contain select-none transition-all duration-300" alt="Overlay Background Logo" />
-                </div>
+{{-- ================= SIDEBAR ================= --}}
+<aside class="app-sidebar bg-dark shadow"
+    data-bs-theme="dark">
 
-                <!-- Content Slot -->
-                <div class="relative z-10">
-                    @yield('content')
-                </div>
-            </main>
-        </div>
+    {{-- Brand --}}
+    <div class="sidebar-brand">
+        <a href="{{ route('admin.dashboard') }}"
+            class="brand-link d-flex align-items-center">
+
+            <img src="{{ asset('storage/images/logo.png') }}"
+                alt="Logo SIAFI"
+                class="brand-image rounded shadow-sm"
+                style="width: 36px; height: 36px; object-fit: cover;">
+
+            <span class="brand-text fw-semibold ms-1">
+                SIAFI
+            </span>
+        </a>
     </div>
 
-    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
+    {{-- Sidebar Content --}}
+    <div class="sidebar-wrapper">
+
+        <nav class="mt-2">
+            <ul class="nav nav-pills nav-sidebar flex-column"
+                data-lte-toggle="treeview"
+                role="menu"
+                data-accordion="false">
+
+                {{-- MENU UTAMA --}}
+                <li class="nav-header">MENU UTAMA</li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.dashboard') }}"
+                        class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-speedometer2"></i>
+                        <p>Dashboard</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.absensi.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.absensi.index*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-calendar-check"></i>
+                        <p>Data Absensi</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.absensi.pengajuan') }}"
+                        class="nav-link {{ request()->routeIs('admin.absensi.pengajuan*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-envelope-paper"></i>
+                        <p>Pengajuan Absensi</p>
+                    </a>
+                </li>
+
+
+                {{-- DATA MASTER --}}
+                <li class="nav-header">DATA MASTER</li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.guru.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.guru.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-person-video3"></i>
+                        <p>Data Guru</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.kelas.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.kelas.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-building"></i>
+                        <p>Data Kelas</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.siswa.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.siswa.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-mortarboard"></i>
+                        <p>Data Siswa</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.mapel.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.mapel.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-book"></i>
+                        <p>Mata Pelajaran</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.jadwal.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.jadwal.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-calendar3"></i>
+                        <p>Jadwal Pelajaran</p>
+                    </a>
+                </li>
+
+
+                {{-- PENGELOLAAN --}}
+                <li class="nav-header">PENGELOLAAN</li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.sekolah.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.sekolah.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-building-gear"></i>
+                        <p>Profil Sekolah</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.pengaturan.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.pengaturan.*', 'admin.report-setting.*', 'admin.report-template.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-sliders"></i>
+                        <p>Pengaturan Sistem</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ route('admin.notifikasi.halaman') }}"
+                        class="nav-link {{ request()->routeIs('admin.notifikasi.*') ? 'active' : '' }}">
+                        <i class="nav-icon bi bi-bell"></i>
+                        <p>Notifikasi</p>
+                    </a>
+                </li>
+
+            </ul>
+        </nav>
+    </div>
+
+    {{-- Sidebar Footer --}}
+    <div class="sidebar-footer border-top border-secondary p-3">
+
+        <div class="d-flex align-items-center gap-2">
+
+            <span class="d-flex align-items-center justify-content-center rounded-circle bg-success text-white fw-bold"
+                style="width: 36px; height: 36px; flex-shrink: 0;">
+                {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 2)) }}
+            </span>
+
+            <div class="flex-grow-1 overflow-hidden">
+                <p class="text-white text-truncate fw-semibold small mb-0">
+                    {{ Auth::user()->name ?? 'Admin' }}
+                </p>
+
+                <p class="text-white-50 text-truncate small mb-0">
+                    {{ Auth::user()->role ?? 'Administrator' }}
+                </p>
+            </div>
+
+            <button type="button"
+                onclick="document.getElementById('logout-form').requestSubmit()"
+                class="btn btn-sm btn-outline-light"
+                title="Keluar">
+                <i class="bi bi-box-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+</aside>
+
+
+        <main class="app-main">
+            <div class="app-content">
+                <div class="container-fluid py-4">
+                    @yield('content')
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
         @csrf
     </form>
 
+    <script src="{{ asset('bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/browser/overlayscrollbars.browser.es6.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.10.5/dist/js/adminlte.min.js"></script>
+
     <script>
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebar-overlay');
-        const toggleBtn = document.getElementById('toggle-sidebar');
-        const closeMobileBtn = document.getElementById('close-sidebar-mobile');
-
-        // Toggle Sidebar Function
-        function toggleSidebar() {
-            const isMobile = window.innerWidth < 768;
-            
-            if (isMobile) {
-                sidebar.classList.toggle('-translate-x-full');
-                overlay.classList.toggle('hidden');
-            } else {
-                sidebar.classList.toggle('md:-translate-x-full');
-                sidebar.classList.toggle('md:w-0');
-                sidebar.classList.toggle('md:overflow-hidden');
-            }
-        }
-
-        if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
-        if (closeMobileBtn) closeMobileBtn.addEventListener('click', toggleSidebar);
-        if (overlay) overlay.addEventListener('click', toggleSidebar);
-
-        // Script Dropdown Profil
-        const userMenuButton = document.getElementById('user-menu-button');
-        const userDropdown = document.getElementById('user-dropdown');
-
-        if (userMenuButton && userDropdown) {
-            userMenuButton.addEventListener('click', (event) => {
-                event.stopPropagation();
-                userDropdown.classList.toggle('hidden');
-            });
-
-            document.addEventListener('click', (event) => {
-                if (!userMenuButton.contains(event.target) && !userDropdown.contains(event.target)) {
-                    userDropdown.classList.add('hidden');
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof OverlayScrollbarsGlobal !== 'undefined') {
+                const sidebar = document.querySelector('.sidebar-wrapper');
+                if (sidebar) {
+                    OverlayScrollbarsGlobal.OverlayScrollbars(sidebar, {
+                        scrollbars: { theme: 'os-theme-light', autoHide: 'leave', clickScroll: true }
+                    });
                 }
-            });
-        }
-
-        // Script Badge Notifikasi
-        const notifikasiBadge = document.getElementById('admin-notifikasi-badge');
-        const notifikasiCountUrl = '{{ route('admin.notifikasi.unread-count') }}';
-
-        async function refreshNotifikasiBadge() {
-            if (!notifikasiBadge) return;
-
-            try {
-                const response = await fetch(notifikasiCountUrl, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json',
-                    },
-                    credentials: 'same-origin',
-                });
-
-                if (!response.ok) return;
-
-                const data = await response.json();
-                const count = Number(data.unread_count || 0);
-                notifikasiBadge.textContent = count;
-                notifikasiBadge.style.display = count > 0 ? 'flex' : 'none';
-            } catch (error) {
-                console.error('Gagal mengambil jumlah notifikasi:', error);
             }
-        }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            refreshNotifikasiBadge();
+            const badge = document.getElementById('admin-notifikasi-badge');
+            const notificationUrl = @json(route('admin.notifikasi.unread-count'));
+
+            async function refreshNotifications() {
+                if (!badge) return;
+
+                try {
+                    const response = await fetch(notificationUrl, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                        credentials: 'same-origin'
+                    });
+
+                    if (!response.ok) return;
+
+                    const data = await response.json();
+                    const count = Number(data.unread_count || 0);
+                    badge.textContent = count > 99 ? '99+' : count;
+                    badge.classList.toggle('d-none', count < 1);
+                } catch (error) {
+                    console.error('Gagal mengambil notifikasi:', error);
+                }
+            }
+
+            refreshNotifications();
+            window.setInterval(refreshNotifications, 30000);
         });
     </script>
+
+    @stack('scripts')
 </body>
 
 </html>

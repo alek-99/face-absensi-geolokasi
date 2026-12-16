@@ -1,94 +1,297 @@
+
 @extends('layouts.admin')
 
 @section('title', 'Notifikasi Admin')
 
 @section('content')
-    <div class="space-y-6">
-        <!-- Header Section -->
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-white p-6 shadow-sm border-l-4 border-green-600">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-800 flex items-center gap-2.5">
-                    <i class="fas fa-bell text-indigo-600"></i> Notifikasi Pengajuan Izin
-                </h1>
-                <p class="text-xs sm:text-sm text-gray-500 mt-1">Lihat semua pengajuan izin guru dan tandai notifikasi yang sudah dibaca.</p>
-            </div>
 
-            <div class="flex items-center gap-4">
-                <span class="text-sm text-gray-600">
-                    Belum dibaca: <span class="font-bold text-indigo-600">{{ $unread_count }}</span>
-                </span>
-                @if($unread_count > 0)
-                    <form action="{{ route('admin.notifikasi.baca-semua') }}" method="POST">
-                        @csrf
-                        @method('PATCH')
-                        <button type="submit"
-                            class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm">
-                            <i class="fas fa-check-double text-[10px]"></i> Tandai Semua Dibaca
-                        </button>
-                    </form>
-                @endif
-            </div>
-        </div>
+<div class="container-fluid">
 
-        <!-- Flash Alert -->
-        @if(session('success') || session('error'))
-            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">
-                {{ session('success') ?? session('error') }}
-            </div>
-        @endif
+    {{-- PAGE HEADER --}}
+    <div class="card card-dark card-outline mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
 
-        <!-- Main Content Box -->
-        <div class="bg-white shadow-sm border-l-4 border-green-600">
-            <div class="divide-y divide-gray-100">
-                @forelse($notifikasi as $item)
-                    {{-- Card tanpa rounded, menyatu dengan aksen border-l-4 --}}
-                    <div class="p-5 border-l-4 transition-colors {{ $item->read_at ? 'border-emerald-600 bg-white' : 'border-indigo-600 bg-indigo-50/40' }}">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start">
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2 mb-1 text-xs text-gray-500">
-                                    <span>{{ $item->created_at->translatedFormat('d M Y H:i') }}</span>
-                                    <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider {{ $item->read_at ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800' }}">
-                                        {{ $item->read_at ? 'Sudah Dibaca' : 'Belum Dibaca' }}
-                                    </span>
-                                </div>
-                                
-                                <p class="text-sm text-gray-900 font-semibold mt-1">{{ $item->pesan }}</p>
+                <div>
+                    <h4 class="mb-1">
+                        <i class="fas fa-bell me-2"></i>
+                        Notifikasi Pengajuan Izin
+                    </h4>
 
-                                @if($item->absensi)
-                                    <div class="mt-2 text-xs text-gray-600 flex flex-wrap gap-x-3 gap-y-1">
-                                        <span>Guru: <strong class="text-gray-800">{{ $item->absensi->guru?->nama ?? 'N/A' }}</strong></span>
-                                        <span>• Tanggal: <strong class="text-gray-800">{{ $item->absensi->tanggal->translatedFormat('d M Y') }}</strong></span>
-                                        <span>• Status: <strong class="text-gray-800 capitalize">{{ str_replace('_', ' ', $item->absensi->status) }}</strong></span>
-                                    </div>
-                                @endif
-                            </div>
-
-                            @if(!$item->read_at)
-                                <form action="{{ route('admin.notifikasi.baca', $item) }}" method="POST" class="shrink-0 mt-2 sm:mt-0">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit"
-                                        class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 transition">
-                                        <i class="fas fa-check text-[10px]"></i> Tandai Dibaca
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <div class="text-center py-12 text-gray-400">
-                        <i class="fas fa-bell-slash text-4xl mb-3 text-gray-300"></i>
-                        <p class="text-sm font-medium text-gray-500">Belum ada notifikasi pengajuan izin.</p>
-                    </div>
-                @endforelse
-            </div>
-
-            <!-- Pagination Footer -->
-            @if($notifikasi->hasPages())
-                <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
-                    {{ $notifikasi->links() }}
+                    <p class="text-secondary mb-0">
+                        Lihat semua pengajuan izin guru dan kelola status notifikasi yang sudah dibaca.
+                    </p>
                 </div>
-            @endif
+
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+
+                    <div class="text-nowrap">
+                        <span class="text-secondary">Belum dibaca:</span>
+                        <span class="badge text-bg-primary fs-6">
+                            {{ $unread_count }}
+                        </span>
+                    </div>
+
+                    @if($unread_count > 0)
+                        <form action="{{ route('admin.notifikasi.baca-semua') }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check-double me-1"></i>
+                                Tandai Semua Dibaca
+                            </button>
+                        </form>
+                    @endif
+
+                </div>
+            </div>
         </div>
     </div>
+
+
+    {{-- FLASH MESSAGE --}}
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            {{ session('success') }}
+
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            {{ session('error') }}
+
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+
+    {{-- STATISTIK NOTIFIKASI --}}
+    <div class="row">
+
+        <div class="col-md-6 mb-3">
+            <div class="info-box">
+                <span class="info-box-icon text-bg-primary">
+                    <i class="fas fa-bell"></i>
+                </span>
+
+                <div class="info-box-content">
+                    <span class="info-box-text">Belum Dibaca</span>
+                    <span class="info-box-number">{{ $unread_count }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="info-box">
+                <span class="info-box-icon text-bg-success">
+                    <i class="fas fa-check-double"></i>
+                </span>
+
+                <div class="info-box-content">
+                    <span class="info-box-text">Total Notifikasi</span>
+                    <span class="info-box-number">{{ $notifikasi->total() }}</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    {{-- MAIN NOTIFICATION CARD --}}
+    <div class="card card-dark card-outline">
+
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-inbox me-2"></i>
+                Daftar Notifikasi
+            </h3>
+
+            <div class="card-tools">
+                <span class="badge text-bg-secondary">
+                    {{ $notifikasi->total() }} Notifikasi
+                </span>
+            </div>
+        </div>
+
+
+        <div class="card-body p-0">
+
+            @forelse($notifikasi as $item)
+
+                <div class="p-3 p-md-4 border-bottom">
+
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+
+                        {{-- NOTIFICATION INFORMATION --}}
+                        <div class="flex-grow-1">
+
+                            {{-- DATE AND STATUS --}}
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+
+                                <span class="text-secondary small">
+                                    <i class="far fa-clock me-1"></i>
+                                    {{ $item->created_at->translatedFormat('d M Y, H:i') }}
+                                </span>
+
+                                @if($item->read_at)
+                                    <span class="badge text-bg-success">
+                                        <i class="fas fa-check-circle me-1"></i>
+                                        Sudah Dibaca
+                                    </span>
+                                @else
+                                    <span class="badge text-bg-primary">
+                                        <i class="fas fa-envelope me-1"></i>
+                                        Belum Dibaca
+                                    </span>
+                                @endif
+
+                            </div>
+
+
+                            {{-- MESSAGE --}}
+                            <h6 class="mb-2">
+                                <i class="fas fa-bell me-1 text-primary"></i>
+                                {{ $item->pesan }}
+                            </h6>
+
+
+                            {{-- ATTENDANCE DETAILS --}}
+                            @if($item->absensi)
+
+                                <div class="card card-secondary card-outline mb-0 mt-3">
+
+                                    <div class="card-body py-3">
+
+                                        <div class="row">
+
+                                            <div class="col-md-4 mb-2 mb-md-0">
+                                                <span class="text-secondary small d-block">
+                                                    <i class="fas fa-user-tie me-1"></i>
+                                                    Nama Guru
+                                                </span>
+
+                                                <strong>
+                                                    {{ $item->absensi->guru?->nama ?? 'N/A' }}
+                                                </strong>
+                                            </div>
+
+
+                                            <div class="col-md-4 mb-2 mb-md-0">
+                                                <span class="text-secondary small d-block">
+                                                    <i class="fas fa-calendar-alt me-1"></i>
+                                                    Tanggal Absensi
+                                                </span>
+
+                                                <strong>
+                                                    {{ $item->absensi->tanggal->translatedFormat('d M Y') }}
+                                                </strong>
+                                            </div>
+
+
+                                            <div class="col-md-4">
+                                                <span class="text-secondary small d-block">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    Status Absensi
+                                                </span>
+
+                                                <strong class="text-capitalize">
+                                                    {{ str_replace('_', ' ', $item->absensi->status) }}
+                                                </strong>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                            @endif
+
+                        </div>
+
+
+                        {{-- ACTION BUTTON --}}
+                        @if(!$item->read_at)
+
+                            <div class="flex-shrink-0">
+
+                                <form action="{{ route('admin.notifikasi.baca', $item) }}"
+                                      method="POST">
+
+                                    @csrf
+                                    @method('PATCH')
+
+                                    <button type="submit" class="btn btn-success btn-sm text-nowrap">
+                                        <i class="fas fa-check me-1"></i>
+                                        Tandai Dibaca
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        @else
+
+                            <div class="flex-shrink-0">
+                                <span class="badge text-bg-success p-2">
+                                    <i class="fas fa-check-double me-1"></i>
+                                    Selesai
+                                </span>
+                            </div>
+
+                        @endif
+
+                    </div>
+
+                </div>
+
+            @empty
+
+                {{-- EMPTY STATE --}}
+                <div class="text-center p-5">
+
+                    <div class="mb-3">
+                        <i class="fas fa-bell-slash fa-3x text-secondary"></i>
+                    </div>
+
+                    <h5>Belum Ada Notifikasi</h5>
+
+                    <p class="text-secondary mb-0">
+                        Belum ada notifikasi pengajuan izin guru yang tersedia saat ini.
+                    </p>
+
+                </div>
+
+            @endforelse
+
+        </div>
+
+
+        {{-- PAGINATION --}}
+        @if($notifikasi->hasPages())
+
+            <div class="card-footer clearfix">
+
+                <div class="float-start text-secondary small mt-2">
+                    Menampilkan {{ $notifikasi->firstItem() ?? 0 }}
+                    sampai {{ $notifikasi->lastItem() ?? 0 }}
+                    dari {{ $notifikasi->total() }} notifikasi
+                </div>
+
+                <div class="float-end">
+                    {{ $notifikasi->links() }}
+                </div>
+
+            </div>
+
+        @endif
+
+    </div>
+
+</div>
+
 @endsection

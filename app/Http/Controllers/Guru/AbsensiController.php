@@ -254,11 +254,11 @@ class AbsensiController extends Controller
 
     private function kirimNotifikasiWaAdmin(string $namaGuru, string $status, string $tanggal, string $keterangan): void
     {
-        // NOTE: add 'admin_wa_number' => env('ADMIN_WA_NUMBER') under a `fonnte` key in
-        // config/services.php. env() is not safe to call directly here because it returns
-        // null once `php artisan config:cache` has been run in production.
         $adminPhone = config('services.fonnte.admin_wa_number');
-        if (!$adminPhone) return;
+        if (!$adminPhone) {
+            Log::warning('Notifikasi WhatsApp admin dilewati: ADMIN_WA_NUMBER belum dikonfigurasi.');
+            return;
+        }
 
         $waMessage = "*PENGAJUAN IZIN BARU*\n\n" .
                      "• *Nama:* {$namaGuru}\n" .

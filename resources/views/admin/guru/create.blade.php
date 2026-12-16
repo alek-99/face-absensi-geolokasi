@@ -3,211 +3,132 @@
 @section('title', 'Tambah Data Guru')
 
 @section('content')
-<div class="space-y-6 font-sans text-black">
-
-    {{-- BREADCRUMB & BACK BUTTON --}}
-    <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 bg-white/80 backdrop-blur-md p-6 shadow-xs border-l-4 border-green-600">
-        <div>
-            <h2 class="text-2xl font-bold text-black tracking-tight flex items-center gap-2.5">
-                <span class="p-2 bg-indigo-50 text-black border border-indigo-100/50">
-                    <i class="fa-solid fa-user-plus text-xl text-black"></i>
-                </span>
-                Tambah Guru Baru
-            </h2>
-            <p class="text-sm text-black mt-1 pl-11">Tambah dan buat akun login sekaligus profil lengkap guru.</p>
-        </div>
-        <div>
-            <a href="{{ route('admin.guru.index') }}" class="inline-flex items-center gap-2 bg-slate-50 hover:bg-slate-100 text-black font-semibold px-4 py-2.5 border border-slate-200/80 transition-all text-xs shadow-2xs">
-                <i class="fa-solid fa-arrow-left text-xs text-black"></i>
-                <span>Kembali</span>
+<div class="container-fluid">
+    <div class="card card-success card-outline mb-4">
+        <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h3 class="card-title fw-bold"><i class="fas fa-user-plus me-2"></i>Tambah Guru Baru</h3>
+                <p class="text-muted small mb-0 mt-1">Tambah dan buat akun login sekaligus profil lengkap guru.</p>
+            </div>
+            <a href="{{ route('admin.guru.index') }}" class="btn btn-default btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Kembali
             </a>
         </div>
     </div>
 
-    {{-- NOTIFIKASI ERROR GLOBAL --}}
     @if ($errors->any())
-        <div class="flex items-start gap-3 bg-rose-50 border border-rose-200/60 text-black px-4 py-3.5 text-sm shadow-2xs animate-fade-in">
-            <i class="fa-solid fa-triangle-exclamation text-lg text-black mt-0.5"></i>
-            <div>
-                <span class="font-semibold block text-sm text-black">Mohon periksa kembali form input Anda:</span>
-                <ul class="list-disc list-inside text-xs mt-1 space-y-0.5 text-black">
-                    @foreach ($errors->all() as $error)
-                        <li class="text-black">{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
+        <div class="alert alert-danger alert-dismissible" role="alert">
+            <h5><i class="icon fas fa-exclamation-triangle me-1"></i> Mohon periksa kembali form input Anda:</h5>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
-    {{-- FORM UTAMA --}}
-    <form action="{{ route('admin.guru.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+    <form action="{{ route('admin.guru.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            {{-- KIRI: DATA AKUN LOGIN --}}
-            <div class="bg-white p-6 shadow-xs border border-slate-200/80 space-y-4 h-fit">
-                <div class="border-b border-slate-100 pb-3">
-                    <h3 class="font-bold text-black flex items-center gap-2">
-                        <i class="fa-solid fa-lock text-black"></i> Akun Login Guru
-                    </h3>
-                    <p class="text-xs text-black mt-0.5">Kredensial yang digunakan guru untuk masuk ke sistem.</p>
-                </div>
-
-                {{-- Username --}}
-                <div>
-                    <label for="name" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Username</label>
-                    <input type="text" id="name" name="name" value="{{ old('name') }}" required
-                           class="w-full px-4 py-2.5 bg-slate-50/50 border @error('name') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                    @error('name') 
-                        <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                    @enderror
-                </div>
-
-                {{-- Email --}}
-                <div>
-                    <label for="email" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Alamat Email</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}" required
-                           class="w-full px-4 py-2.5 bg-slate-50/50 border @error('email') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                    @error('email') 
-                        <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                    @enderror
-                </div>
-
-                {{-- Password --}}
-                <div>
-                    <label for="password" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Password</label>
-                    <input type="password" id="password" name="password" required
-                           class="w-full px-4 py-2.5 bg-slate-50/50 border @error('password') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                    @error('password') 
-                        <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                    @enderror
-                </div>
-
-                {{-- Konfirmasi Password --}}
-                <div>
-                    <label for="password_confirmation" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Konfirmasi Password</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" required
-                           class="w-full px-4 py-2.5 bg-slate-50/50 border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-black focus:outline-none transition-all text-sm">
-                </div>
-            </div>
-
-            {{-- KANAN: DATA PROFIL GURU --}}
-            <div class="lg:col-span-2 bg-white p-6 shadow-xs border border-slate-200/80 space-y-6">
-                <div class="border-b border-slate-100 pb-3">
-                    <h3 class="font-bold text-black flex items-center gap-2">
-                        <i class="fa-solid fa-address-card text-black"></i> Biodata Lengkap Guru
-                    </h3>
-                    <p class="text-xs text-black mt-0.5">Informasi personal sesuai dengan berkas resmi instansi.</p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {{-- Nama --}}
-                    <div>
-                        <label for="nama" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Nama Lengkap & Gelar</label>
-                        <input type="text" id="nama" name="nama" value="{{ old('nama') }}" required
-                               class="w-full px-4 py-2.5 bg-slate-50/50 border @error('nama') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                        @error('nama') 
-                            <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                        @enderror
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card card-primary card-outline mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title fw-bold"><i class="fas fa-lock me-2"></i>Akun Login Guru</h3>
                     </div>
-
-                    {{-- NIP --}}
-                    <div>
-                        <label for="nip" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">NIP (Nomor Induk Pegawai)</label>
-                        <input type="text" id="nip" name="nip" value="{{ old('nip') }}" required
-                               class="w-full px-4 py-2.5 bg-slate-50/50 border @error('nip') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm font-mono tracking-wide">
-                        @error('nip') 
-                            <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                        @enderror
-                    </div>
-
-                    {{-- Jenis Kelamin --}}
-                    <div>
-                        <label for="jenis_kelamin" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Jenis Kelamin</label>
-                        <select id="jenis_kelamin" name="jenis_kelamin" required
-                                class="w-full px-4 py-2.5 bg-slate-50/50 border @error('jenis_kelamin') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                            <option value="" disabled {{ old('jenis_kelamin') == '' ? 'selected' : '' }}>Pilih Jenis Kelamin</option>
-                            <option value="Laki-laki" {{ old('jenis_kelamin') == 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
-                            <option value="Perempuan" {{ old('jenis_kelamin') == 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
-                        </select>
-                        @error('jenis_kelamin') 
-                            <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                        @enderror
-                    </div>
-
-                    {{-- No HP --}}
-                    <div>
-                        <label for="no_hp" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Nomor WhatsApp / HP</label>
-                        <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp') }}" required 
-                               inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9+]/g, '')"
-                               placeholder="Contoh: 083898654844 atau 6283898654844"
-                               class="w-full px-4 py-2.5 bg-slate-50/50 border @error('no_hp') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                        @error('no_hp') 
-                            <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                        @enderror
-                    </div>
-
-                    {{-- Tempat Lahir --}}
-                    <div>
-                        <label for="tempat_lahir" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Tempat Lahir</label>
-                        <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir') }}" required
-                               class="w-full px-4 py-2.5 bg-slate-50/50 border @error('tempat_lahir') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                        @error('tempat_lahir') 
-                            <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                        @enderror
-                    </div>
-
-                    {{-- Tanggal Lahir --}}
-                    <div>
-                        <label for="tanggal_lahir" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Tanggal Lahir</label>
-                        <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}" required
-                               class="w-full px-4 py-2.5 bg-slate-50/50 border @error('tanggal_lahir') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">
-                        @error('tanggal_lahir') 
-                            <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                        @enderror
-                    </div>
-                </div>
-
-                {{-- Alamat --}}
-                <div>
-                    <label for="alamat" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Alamat Tinggal Sekarang</label>
-                    <textarea id="alamat" name="alamat" rows="3" required
-                              class="w-full px-4 py-2.5 bg-slate-50/50 border @error('alamat') border-rose-300 focus:ring-rose-500/20 @else border-slate-200 focus:ring-indigo-500/20 @endif focus:border-indigo-500 text-black focus:outline-none focus:ring-4 transition-all text-sm">{{ old('alamat') }}</textarea>
-                    @error('alamat') 
-                        <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                    @enderror
-                </div>
-
-                {{-- Foto Profil --}}
-                <div>
-                    <label for="foto_profil" class="block text-xs font-bold text-black uppercase tracking-wider mb-2">Foto Profil</label>
-                    <div class="mt-1 flex items-center gap-4 p-4 border-2 border-dashed border-slate-200 hover:border-indigo-500 transition-colors bg-slate-50/50">
-                        <i class="fa-solid fa-image text-3xl text-black"></i>
-                        <div class="flex-1 text-sm">
-                            <input type="file" id="foto_profil" name="foto_profil" accept="image/*"
-                                   class="block w-full text-xs text-black file:mr-4 file:py-1.5 file:px-3 file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-black hover:file:bg-indigo-100 transition-all cursor-pointer">
-                            <p class="text-xs text-black mt-1">Format: JPG, JPEG, PNG. Maksimal ukuran file 2MB.</p>
+                    <div class="card-body">
+                        <p class="text-muted small">Kredensial yang digunakan guru untuk masuk ke sistem.</p>
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Username</label>
+                            <input type="text" id="name" name="name" value="{{ old('name') }}" required
+                                class="form-control @error('name') is-invalid @enderror">
+                            @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Alamat Email</label>
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" required
+                                class="form-control @error('email') is-invalid @enderror">
+                            @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" id="password" name="password" required
+                                class="form-control @error('password') is-invalid @enderror">
+                            @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-0">
+                            <label for="password_confirmation" class="form-label">Konfirmasi Password</label>
+                            <input type="password" id="password_confirmation" name="password_confirmation" required class="form-control">
                         </div>
                     </div>
-                    @error('foto_profil') 
-                        <span class="text-xs text-black mt-1 block font-medium">{{ $message }}</span> 
-                    @enderror
-                </div>
-
-                {{-- BUTTON SUBMIT --}}
-                <div class="border-t border-slate-100 pt-4 flex justify-end gap-2.5">
-                    <button type="reset" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-black font-semibold text-xs transition-all cursor-pointer">
-                        Reset Form
-                    </button>
-                    <button type="submit" class="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-black font-bold text-sm shadow-sm transition-all flex items-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-floppy-disk text-xs text-black"></i> Simpan Data Guru
-                    </button>
                 </div>
             </div>
 
+            <div class="col-lg-8">
+                <div class="card card-success card-outline mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title fw-bold"><i class="fas fa-address-card me-2"></i>Biodata Lengkap Guru</h3>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">Informasi personal sesuai dengan berkas resmi instansi.</p>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="nama" class="form-label">Nama Lengkap & Gelar</label>
+                                <input type="text" id="nama" name="nama" value="{{ old('nama') }}" required class="form-control @error('nama') is-invalid @enderror">
+                                @error('nama')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="nip" class="form-label">NIP (Nomor Induk Pegawai)</label>
+                                <input type="text" id="nip" name="nip" value="{{ old('nip') }}" required class="form-control font-monospace @error('nip') is-invalid @enderror">
+                                @error('nip')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="jenis_kelamin" class="form-label">Jenis Kelamin</label>
+                                <select id="jenis_kelamin" name="jenis_kelamin" required class="form-select @error('jenis_kelamin') is-invalid @enderror">
+                                    <option value="" disabled {{ old('jenis_kelamin') == '' ? 'selected' : '' }}>Pilih Jenis Kelamin</option>
+                                    <option value="Laki-laki" {{ old('jenis_kelamin') == 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                                    <option value="Perempuan" {{ old('jenis_kelamin') == 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
+                                </select>
+                                @error('jenis_kelamin')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="no_hp" class="form-label">Nomor WhatsApp / HP</label>
+                                <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp') }}" required inputmode="numeric"
+                                    oninput="this.value = this.value.replace(/[^0-9+]/g, '')"
+                                    placeholder="Contoh: 083898654844 atau 6283898654844"
+                                    class="form-control @error('no_hp') is-invalid @enderror">
+                                @error('no_hp')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="tempat_lahir" class="form-label">Tempat Lahir</label>
+                                <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir') }}" required class="form-control @error('tempat_lahir') is-invalid @enderror">
+                                @error('tempat_lahir')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="tanggal_lahir" class="form-label">Tanggal Lahir</label>
+                                <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}" required class="form-control @error('tanggal_lahir') is-invalid @enderror">
+                                @error('tanggal_lahir')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="alamat" class="form-label">Alamat Tinggal Sekarang</label>
+                                <textarea id="alamat" name="alamat" rows="3" required class="form-control @error('alamat') is-invalid @enderror">{{ old('alamat') }}</textarea>
+                                @error('alamat')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="foto_profil" class="form-label">Foto Profil</label>
+                                <input type="file" id="foto_profil" name="foto_profil" accept="image/*" class="form-control @error('foto_profil') is-invalid @enderror">
+                                <div class="form-text">Format: JPG, JPEG, PNG. Maksimal ukuran file 2MB.</div>
+                                @error('foto_profil')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2">
+                        <button type="reset" class="btn btn-default">Reset Form</button>
+                        <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i> Simpan Data Guru</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </form>
-
 </div>
 @endsection
